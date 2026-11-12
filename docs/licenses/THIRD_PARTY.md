@@ -25,7 +25,7 @@ No emulator core, engine or game component is vendored yet. Entries are added wh
 | AndroidX Compose UI Test (junit4, manifest), kotlinx-coroutines-test, AndroidX Test (ext-junit, runner) | BOM 2026.09.00; 1.11.0; 1.3.0, 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx | test only, not shipped | P1-5 |
 
 Candidate components under evaluation are in `docs/research/OPEN_SOURCE_ALTERNATIVES.md` and `COMPATIBILITY_MATRIX.md`.
-| LibretroDroid | 0.14.0 | GPL-3.0 (GitHub licence file) | https://github.com/Swordfish90/LibretroDroid | spike only so far (`tools/spike-libretro`); planned: linked into the app as an AAR from JitPack | P3-2 |
-| mGBA libretro core | `662dada8b7` | MPL-2.0 | https://github.com/mgba-emu/mgba | spike only so far; planned: our own NDK build, loaded by file path (dynamic) | P3-2 |
+| LibretroDroid | 0.14.0 | GPL-3.0 (GitHub licence file) | https://github.com/Swordfish90/LibretroDroid | linked into the app as an AAR from JitPack (`engine-libretro`); also used by the spike in `tools/spike-libretro` | P3-2, P3-3 |
+| mGBA libretro core | `662dada8b7` | MPL-2.0 | https://github.com/mgba-emu/mgba | our own NDK build (`tools/build-cores.sh`), packaged as `libmgba_libretro.so`, loaded by file path (dynamic); unmodified | P3-2, P3-3 |
 | melonDS libretro core | `66b5d2634c` | GPL-3.0 | https://github.com/libretro/melonDS | spike only so far; planned: our own NDK build, loaded by file path (dynamic); needs one patch (`tools/patches/`) | P3-2 |
 | FreeBIOS (Drastic BIOS replacement, inside the melonDS libretro repo) | `66b5d2634c` | BSD-2-Clause (per its readme) | https://github.com/libretro/melonDS (`freebios/`) | not used yet: the core's own fallback when no BIOS is present | P3-2 |

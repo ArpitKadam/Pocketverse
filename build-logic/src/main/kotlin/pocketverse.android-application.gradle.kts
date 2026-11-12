@@ -20,6 +20,9 @@ android {
         }
     }
 
+    // LibretroDroid loads emulator cores by file path, so native libraries must be extracted at install time.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

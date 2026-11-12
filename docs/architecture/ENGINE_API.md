@@ -24,6 +24,9 @@ How the app talks to anything that runs a game. Code: `engine/engine-api`, packa
 - **Drawing surface is `view: Any`.** `engine-api` must stay plain Kotlin because `cheats-*` modules (pure JVM) depend on it. An Android `View` type would break that. The player casts to `android.view.View` once. If this proves too loose, the alternative is a small Android-only `engine-ui` module that holds the view factory; revisit then.
 - **Input is buttons plus one touch point.** Covers GBA and DS. Keyboard and mouse for the PC engines get added in Phase 5, when a script engine needs them.
 - **Cheat hook is not in this version.** The canonical cheat model does not exist yet (Phase 4). Adding a method now would be a guess. It arrives with `cheats-core`, guarded by `EngineCapabilities.memoryCheats`.
+- **Failures after `load` come through `failureListener`.** A libretro core opens the game only once its view is on screen, so a bad ROM is noticed late. The listener gets a plain-language message from any thread; `stop()` then reports `CRASHED`.
+- **Calls before the game has started are refused, not forwarded.** LibretroDroid crashes the whole process if state, save or input reach the native core before it exists (found on the device in P3-3). `saveState` and `loadState` return `Failed("... not finished starting yet")`; `setButton`, `reset` and `flushSave` do nothing until then. The player should attach the view, then use the engine.
+- **The libretro runtime owns a private `LifecycleRegistry`.** LibretroDroid is driven by lifecycle events; `load` moves it to CREATED, `start` and `resume` to RESUMED, `pause` to STARTED (after flushing the save), `stop` to DESTROYED. The player never passes its own lifecycle.
 - **No flows or coroutines in the contract.** Methods return quickly and engines own their threads. Progress and state changes for the UI are read from `lifecycle`; richer events can be added when the player needs them.
 
 ## Phase 3 plan

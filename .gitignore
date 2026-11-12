@@ -8,3 +8,6 @@ local.properties
 *.iml
 .kotlin/
 captures/
+
+# libretro cores built by tools/build-cores.sh
+engine/engine-libretro/src/main/jniLibs/

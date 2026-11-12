@@ -30,3 +30,9 @@ WIN_ROOT="$(cd "$ROOT" && pwd -W 2>/dev/null || echo "$ROOT")/research"
 MSYS_NO_PATHCONV=1 "$NDK/ndk-build.cmd" -j8 NDK_PROJECT_PATH="$WIN_ROOT/sources/melonds-libretro" \
   APP_BUILD_SCRIPT="$WIN_ROOT/sources/melonds-libretro/jni/Android.mk" NDK_APPLICATION_MK="$WIN_ROOT/sources/melonds-libretro/jni/Application.mk" \
   APP_ABI=arm64-v8a APP_PLATFORM=android-26 NDK_OUT="$WIN_ROOT/build/melonds-obj" NDK_LIBS_OUT="$WIN_ROOT/build/melonds-libs"
+
+# Package the cores as native libraries of engine-libretro (gitignored; Android extracts lib*.so into the app's native dir).
+JNI="$ROOT/engine/engine-libretro/src/main/jniLibs/arm64-v8a"
+mkdir -p "$JNI"
+cp "$ROOT/research/build/mgba/mgba_libretro.so" "$JNI/libmgba_libretro.so"
+cp "$ROOT/research/build/melonds-libs/arm64-v8a/libretro.so" "$JNI/libmelonds_libretro.so"

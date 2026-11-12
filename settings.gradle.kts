@@ -20,6 +20,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // LibretroDroid (GPL-3.0) is only published here.
+        maven("https://jitpack.io") { content { includeGroup("com.github.Swordfish90") } }
     }
 }
 

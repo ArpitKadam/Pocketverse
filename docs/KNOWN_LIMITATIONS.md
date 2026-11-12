@@ -26,3 +26,7 @@ Honest list of what does not work or cannot be verified, and why. Updated as res
 | Delete game | no export of `save/` before deleting, no "remove from library only" | the library index is rebuilt from folders; export is a later step | `docs/architecture/STORAGE.md` |
 | NDS performance | Only calm scenes were measured (38 to 58 % of one core); heavy scenes untested; no real frame-time capture | P3-2 spike measured CPU share through `top`, not per-frame time | `docs/research/PHASE3_SPIKE.md` |
 | melonDS libretro build | needs a one-line local patch to compile for Android | upstream assumes the GNU `strerror_r` only on glibc | `tools/patches/melonds-libretro-android-strerror.patch` |
+| GBA engine | Not yet tried with a real game through our runtime, only a synthetic ROM on the device; real battery saves (for example Mythic Legends `.sav`) are checked in P3-5 | the player screen that can host a game arrives in P3-4 | `engine/engine-libretro/README.md` |
+| GBA battery save | mGBA pads a cartridge of unknown save type to 128 KiB when written back, so a flushed `.sav` can be larger than the one imported | mGBA behaviour seen with a synthetic ROM; real games unverified | `engine/engine-libretro` |
+| Engine API | `setTouch` does nothing yet | the GBA has no touch screen; DS touch arrives with the NDS core (P3-6) | `docs/architecture/ENGINE_API.md` |
+| Engine builds | cores are not in git; a fresh checkout has no emulator until `tools/build-cores.sh` has run | keeps binaries out of the repo and builds reproducible | `engine/engine-libretro/README.md` |

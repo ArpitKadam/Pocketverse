@@ -10,7 +10,7 @@ import com.pocketverse.core.model.api.LaunchSpec
 import com.pocketverse.core.model.api.Platform
 import com.pocketverse.core.model.api.RomInfo
 import com.pocketverse.core.model.api.SourceKind
-import com.pocketverse.core.storage.AtomicFiles
+import com.pocketverse.core.common.api.AtomicFiles
 import java.io.File
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals

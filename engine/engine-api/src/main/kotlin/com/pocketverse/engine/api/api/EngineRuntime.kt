@@ -82,6 +82,12 @@ interface EngineRuntime : AutoCloseable {
     val capabilities: EngineCapabilities
     val lifecycle: EngineLifecycle
 
+    /**
+     * Called when the engine fails after [load] returned (a bad ROM is only noticed once the core starts
+     * running). The message is plain language. May be called from any thread; set it before [load].
+     */
+    var failureListener: ((String) -> Unit)?
+
     /** Opens the game and its save data. Does not run it. */
     fun load(request: EngineLaunchRequest): LoadResult
 

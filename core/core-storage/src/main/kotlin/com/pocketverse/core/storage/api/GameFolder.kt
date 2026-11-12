@@ -2,7 +2,7 @@
 package com.pocketverse.core.storage.api
 
 import com.pocketverse.core.model.api.GameRecord
-import com.pocketverse.core.storage.AtomicFiles
+import com.pocketverse.core.common.api.AtomicFiles
 import com.pocketverse.core.storage.MetaJson
 import java.io.File
 
