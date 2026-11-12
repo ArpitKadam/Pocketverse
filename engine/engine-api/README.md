@@ -5,4 +5,4 @@
 - **Type:** pure Kotlin/JVM library.
 - **Package:** `com.pocketverse.engine.api`. The module's public API lives in `com.pocketverse.engine.api.api`; everything else is `internal`.
 - **May depend on:** core-model, core-common. Enforced by `./gradlew checkModuleBoundaries`.
-- **Status:** skeleton (P1-2). No code yet.
+- **Status:** P3-1: `EngineRuntime`, `EngineProvider`, `EngineCapabilities`, `EngineLaunchRequest`, `GamePaths`, `EngineResult`, `PadButton` and `EngineLifecycle` (the legal state order, unit tested). Design and reasons: `docs/architecture/ENGINE_API.md`.

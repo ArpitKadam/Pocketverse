@@ -1,0 +1,35 @@
+# Engine API
+
+How the app talks to anything that runs a game. Code: `engine/engine-api`, package `com.pocketverse.engine.api.api`. Pure Kotlin; no Android types.
+
+## Why a contract at all
+
+`CLAUDE.md` section 6: features talk to engines only through `engine-api`, so adding Godot or Ruffle later touches no library, cheat or storage code. The contract is shaped by what differs between engines (`docs/architecture/MODULE_MAP.md`, changes 1 and 2): libretro cores can save states and take memory-write cheats; script engines (mkxp, Ren'Py) cannot. Features read `EngineCapabilities` and hide what is missing rather than assume.
+
+## Pieces
+
+| Type | Role |
+| --- | --- |
+| `EngineProvider` | One per engine family, registered by `app`. `supports(ref)`, `capabilities(ref)` (so the UI can decide before creating anything), `create(ref)`. |
+| `EngineRuntime` | One running game. `load`, `start`, `pause`, `resume`, `reset`, `flushSave`, `saveState`, `loadState`, `setButton`, `setTouch`, `stop`, `close`. |
+| `EngineLaunchRequest` | The `GameRecord` plus `GamePaths`. |
+| `GamePaths` | Plain `File`s: `game` (read only), `save`, `state`, `autostate`, `cheats`, `engine`. Built by the app from `GameFolder`, so the folder layout stays known in one place (`core-storage`). |
+| `EngineResult` | `ExitReason` (user quit, game ended, crashed) and play time. The library uses it for play stats and crash recovery. |
+| `EngineLifecycle` | The legal order NEW → LOADED → RUNNING ⇄ PAUSED → STOPPED → CLOSED, enforced the same way in every engine. `close` is allowed from any state so cleanup after a crash cannot throw. |
+
+## Decisions
+
+- **State files are chosen by the host, not the engine.** `saveState(target)` and `loadState(source)` take a `File`. `feature-player` decides the names (`state/slot1.state`, `autostate/resume.state`), so slot UI, autostate and portability live in one place. Engines write atomically.
+- **Battery saves are the engine's job.** The engine reads and writes `paths.save` itself (libretro cores do this through their SRAM interface); the host only calls `flushSave()` on pause and quit.
+- **Drawing surface is `view: Any`.** `engine-api` must stay plain Kotlin because `cheats-*` modules (pure JVM) depend on it. An Android `View` type would break that. The player casts to `android.view.View` once. If this proves too loose, the alternative is a small Android-only `engine-ui` module that holds the view factory; revisit then.
+- **Input is buttons plus one touch point.** Covers GBA and DS. Keyboard and mouse for the PC engines get added in Phase 5, when a script engine needs them.
+- **Cheat hook is not in this version.** The canonical cheat model does not exist yet (Phase 4). Adding a method now would be a guess. It arrives with `cheats-core`, guarded by `EngineCapabilities.memoryCheats`.
+- **No flows or coroutines in the contract.** Methods return quickly and engines own their threads. Progress and state changes for the UI are read from `lifecycle`; richer events can be added when the player needs them.
+
+## Phase 3 plan
+
+Hosting (LibretroDroid versus a thin host of our own) is settled by a spike on the owner's phone, not on paper (`docs/research/OPEN_SOURCE_ALTERNATIVES.md`). Facts so far:
+
+- LibretroDroid 0.14.0 is what Lemuroid 1.17.0 uses; it is GPL-3.0 and published through JitPack as `com.github.Swordfish90:LibretroDroid`. This is compatible with our GPL-3.0-only licence.
+- Lemuroid's prebuilt cores live in a submodule (`LemuroidCores`) that has no licence, so we build mGBA (MPL-2.0) and melonDS (GPL-3.0) ourselves with the NDK. NDK 27.1.12297006 and CMake are installed on the dev machine.
+- Verify the exact JitPack artifact and its licence file when P3-2 starts; web search did not confirm them.

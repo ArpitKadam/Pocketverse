@@ -57,3 +57,16 @@ Do not start P1-n+1 before "Go for P1-n+1".
 | P2-4 | App integration: pick file or folder (Storage Access Framework), import UI with progress and rejection reasons, delete-game flow | done, awaiting review |
 
 Do not start P2-n+1 before "Go for P2-n+1".
+
+## Phase 3 tasks (embedded GBA and NDS emulation, CLAUDE.md section 4)
+
+| # | Task | Status |
+| --- | --- | --- |
+| P3-1 | `engine-api` contract (runtime, provider, capabilities, lifecycle) and `docs/architecture/ENGINE_API.md` | done, awaiting review |
+| P3-2 | Hosting spike: build mGBA and melonDS libretro cores for arm64 with the NDK, confirm the LibretroDroid artifact and licence, run a ROM on the owner's phone and measure frame time | todo |
+| P3-3 | `engine-libretro`: provider and runtime (load, run, pause, input, audio, SRAM save) for GBA | todo |
+| P3-4 | `feature-player`: in-game screen, on-screen pad (MelonDS placement), pause menu, wired from the library | todo |
+| P3-5 | Save states, state slots UI and autostate (resume, crash recovery) | todo |
+| P3-6 | NDS: dual-screen layouts, touch, BIOS handling (open-source replacement first) | todo |
+
+Do not start P3-n+1 before "Go for P3-n+1".

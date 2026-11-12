@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.pocketverse.engine.api.api
+
+import com.pocketverse.core.model.api.EngineRef
+import com.pocketverse.core.model.api.GameRecord
+import java.io.File
+
+/**
+ * What an engine can do. Features read this and hide or disable what is missing; they never assume.
+ * (`docs/architecture/ENGINE_API.md`.)
+ */
+data class EngineCapabilities(
+    /** Manual state slots and the automatic resume state. */
+    val saveStates: Boolean,
+    /** Cheats can be applied by writing game memory every frame (GBA, NDS). Script engines say false. */
+    val memoryCheats: Boolean,
+    /** The engine draws two screens that the host may lay out (NDS). */
+    val dualScreen: Boolean,
+    /** The engine needs real file paths, not content URIs (all of ours do). */
+    val requiresRealPaths: Boolean = true,
+)
+
+/** The game's folders as plain paths. The engine reads `game`, and only ever writes the others. */
+data class GamePaths(
+    val game: File,
+    val save: File,
+    val state: File,
+    val autostate: File,
+    val cheats: File,
+    /** Generated files (caches, compiled scripts, logs). Never written into [game]. */
+    val engine: File,
+)
+
+data class EngineLaunchRequest(
+    val game: GameRecord,
+    val paths: GamePaths,
+)
+
+/** A button on the virtual or physical pad. Both GBA and DS pads are covered; the GBA has no X or Y. */
+enum class PadButton { A, B, X, Y, L, R, START, SELECT, UP, DOWN, LEFT, RIGHT }
+
+enum class ExitReason {
+    /** The player left. */
+    USER_QUIT,
+
+    /** The game itself ended (a script engine reached its exit). */
+    GAME_ENDED,
+
+    /** The engine failed while running. */
+    CRASHED,
+}
+
+/** How a session ended. Handed to the library so it can update play time and decide on crash recovery. */
+data class EngineResult(
+    val reason: ExitReason,
+    val playTimeMillis: Long,
+    val message: String? = null,
+)
+
+sealed interface LoadResult {
+    data object Loaded : LoadResult
+
+    /** [message] is plain language for the user ("This ROM needs a BIOS file", not a stack trace). */
+    data class Failed(val message: String) : LoadResult
+}
+
+sealed interface StateResult {
+    data object Done : StateResult
+
+    data class Failed(val message: String) : StateResult
+}
+
+/**
+ * One running game. Created by an [EngineProvider], used by `feature-player`, never shared between games.
+ *
+ * Threading: all methods may be called from the main thread and return quickly. The engine runs its own
+ * emulation thread. [close] must always be called, also after a crash.
+ *
+ * Order: [load], then [start]; [pause] and [resume] any number of times; [stop] once, then [close].
+ */
+interface EngineRuntime : AutoCloseable {
+    val capabilities: EngineCapabilities
+    val lifecycle: EngineLifecycle
+
+    /** Opens the game and its save data. Does not run it. */
+    fun load(request: EngineLaunchRequest): LoadResult
+
+    fun start()
+
+    fun pause()
+
+    fun resume()
+
+    fun reset()
+
+    /** Writes in-game save data (the battery save) to `paths.save` now. Called on pause and quit. */
+    fun flushSave()
+
+    /** Writes a state to [target], atomically. Only when [EngineCapabilities.saveStates]. */
+    fun saveState(target: File): StateResult
+
+    fun loadState(source: File): StateResult
+
+    fun setButton(button: PadButton, pressed: Boolean)
+
+    /** DS touch screen. [x] and [y] are 0..1 across the touch screen; [pressed] false lifts the stylus. */
+    fun setTouch(x: Float, y: Float, pressed: Boolean)
+
+    /**
+     * The drawing surface. On Android this is an `android.view.View`; `engine-api` is a plain Kotlin module
+     * and cannot name that type, so the player casts it once. Valid after [load].
+     */
+    val view: Any
+
+    /** Ends the session and reports how it went. Flushes saves first. */
+    fun stop(reason: ExitReason = ExitReason.USER_QUIT): EngineResult
+}
+
+/** Builds engines. The app registers one provider per engine family; features only see the list. */
+interface EngineProvider {
+    fun supports(engine: EngineRef): Boolean
+
+    fun capabilities(engine: EngineRef): EngineCapabilities
+
+    fun create(engine: EngineRef): EngineRuntime
+}
