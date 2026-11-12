@@ -9,6 +9,7 @@ import android.view.View
 class HostActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pending?.let { setContentView(it) }
     }
 

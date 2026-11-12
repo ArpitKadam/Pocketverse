@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.feature.player.api
 
+import android.os.Handler
+import android.os.Looper
 import com.pocketverse.engine.api.api.EngineLaunchRequest
 import com.pocketverse.engine.api.api.EngineProvider
 import com.pocketverse.engine.api.api.EngineResult
@@ -8,6 +10,7 @@ import com.pocketverse.engine.api.api.EngineRuntime
 import com.pocketverse.engine.api.api.EngineState
 import com.pocketverse.engine.api.api.ExitReason
 import com.pocketverse.engine.api.api.LoadResult
+import com.pocketverse.engine.api.api.StateResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,7 +40,12 @@ sealed interface PlayerUiState {
 class PlayerController(
     private val provider: EngineProvider,
     private val request: EngineLaunchRequest,
+    /** Runs a block on the main thread. Engines report "ready" from another thread; the contract is main-thread only. */
+    private val onMain: (() -> Unit) -> Unit = { block -> Handler(Looper.getMainLooper()).post(block) },
 ) {
+    val slots = StateSlots(request.paths)
+    private var autoTried = false
+
     private val _state = MutableStateFlow<PlayerUiState>(PlayerUiState.Idle)
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
@@ -55,6 +63,7 @@ class PlayerController(
             return
         }
         val e = provider.create(request.game.engine)
+        e.readyListener = { onMain { resumeAuto() } }
         e.failureListener = { message -> if (_state.value != PlayerUiState.Ended) _state.value = PlayerUiState.Failed(message) }
         when (val loaded = e.load(request)) {
             LoadResult.Loaded -> {
@@ -67,6 +76,34 @@ class PlayerController(
                 _state.value = PlayerUiState.Failed(loaded.message)
             }
         }
+    }
+
+    /**
+     * Picks up where the last session ended: loads the automatic state if there is one. Runs once, when the engine
+     * says the game is running. A state that cannot be read is skipped quietly; the game starts from its beginning.
+     */
+    private fun resumeAuto() {
+        val e = engine ?: return
+        if (autoTried) return
+        autoTried = true
+        if (slots.info(StateSlot.Auto).isEmpty) return
+        e.loadState(slots.file(StateSlot.Auto))
+    }
+
+    fun saveSlot(slot: StateSlot): StateResult = engine?.saveState(slots.file(slot)) ?: StateResult.Failed("The game is not running.")
+
+    fun loadSlot(slot: StateSlot): StateResult = engine?.loadState(slots.file(slot)) ?: StateResult.Failed("The game is not running.")
+
+    fun deleteSlot(slot: StateSlot) = slots.delete(slot)
+
+    /**
+     * Writes the automatic resume state. Called when leaving the game, when the app goes to the background, and
+     * every minute while playing, so a crash or a killed app costs at most a minute of play.
+     */
+    fun autosave() {
+        val e = engine ?: return
+        if (_state.value is PlayerUiState.Failed || !e.lifecycle.isActive) return
+        e.saveState(slots.file(StateSlot.Auto))
     }
 
     fun openMenu() {
@@ -93,6 +130,7 @@ class PlayerController(
         val e = engine ?: return
         if (hostPaused) return
         hostPaused = true
+        autosave() // the app may be killed while it is in the background
         if (e.lifecycle.state == EngineState.RUNNING) e.pause()
     }
 
@@ -108,6 +146,7 @@ class PlayerController(
         result?.let { return it }
         val e = engine
         if (e != null) {
+            autosave()
             result = if (e.lifecycle.isActive) e.stop(reason) else null
             e.close()
             engine = null

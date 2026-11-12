@@ -2,6 +2,14 @@
 <resources>
     <string name="player_menu_title">Pause</string>
     <string name="player_menu_resume">Resume</string>
+    <string name="player_menu_save">Save state</string>
+    <string name="player_menu_load">Load state</string>
+    <string name="player_slot_title_save">Save slot</string>
+    <string name="player_slot_title_load">Load slot</string>
+    <string name="player_slot_quick">Quick slot</string>
+    <string name="player_slot_n">Slot %1$d</string>
+    <string name="player_slot_empty">Empty</string>
+    <string name="player_slot_cancel">Cancel</string>
     <string name="player_menu_reset">Reset</string>
     <string name="player_menu_exit">Exit</string>
     <string name="player_failed_title">The game stopped</string>

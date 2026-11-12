@@ -9,13 +9,13 @@ import com.swordfish.libretrodroid.LibretroDroid
 import java.io.File
 
 /** A libretro core we ship, built by `tools/build-cores.sh` and packaged as `lib<libName>.so`. */
-internal data class LibretroCore(val engineId: String, val libName: String, val dualScreen: Boolean) {
+internal data class LibretroCore(val engineId: String, val libName: String, val stateTag: String, val dualScreen: Boolean) {
     /** File name Android extracts into the native library directory. */
     val fileName: String get() = "lib$libName.so"
 
     companion object {
         val ALL = listOf(
-            LibretroCore("libretro-mgba", "mgba_libretro", dualScreen = false),
+            LibretroCore("libretro-mgba", "mgba_libretro", stateTag = "mgba-662dada", dualScreen = false),
         )
 
         fun forEngine(engineId: String): LibretroCore? = ALL.firstOrNull { it.engineId == engineId }

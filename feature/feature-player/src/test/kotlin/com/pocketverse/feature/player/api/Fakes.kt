@@ -31,6 +31,8 @@ class FakeEngine(override val view: Any, private val loadResult: LoadResult = Lo
     override val capabilities = EngineCapabilities(saveStates = true, memoryCheats = true, dualScreen = false)
     override val lifecycle = EngineLifecycle()
     override var failureListener: ((String) -> Unit)? = null
+    override var readyListener: (() -> Unit)? = null
+    var loadStateResult: StateResult = StateResult.Done
     val calls = mutableListOf<String>()
     val buttons = mutableListOf<Pair<PadButton, Boolean>>()
 
@@ -44,8 +46,13 @@ class FakeEngine(override val view: Any, private val loadResult: LoadResult = Lo
     override fun resume() { calls += "resume"; lifecycle.move(EngineState.RUNNING) }
     override fun reset() { calls += "reset" }
     override fun flushSave() { calls += "flush" }
-    override fun saveState(target: File) = StateResult.Done
-    override fun loadState(source: File) = StateResult.Done
+    override fun saveState(target: File): StateResult {
+        calls += "save:${target.name}"
+        target.parentFile?.mkdirs()
+        target.writeBytes(byteArrayOf(1, 2, 3))
+        return StateResult.Done
+    }
+    override fun loadState(source: File): StateResult { calls += "load:${source.name}"; return loadStateResult }
     override fun setButton(button: PadButton, pressed: Boolean) { buttons += button to pressed }
     override fun setTouch(x: Float, y: Float, pressed: Boolean) = Unit
     override fun stop(reason: ExitReason): EngineResult { calls += "stop"; lifecycle.move(EngineState.STOPPED); return EngineResult(reason, 1234) }
@@ -58,8 +65,7 @@ class FakeProvider(val engine: FakeEngine?, private val supported: Boolean = tru
     override fun create(engine: EngineRef): EngineRuntime = this.engine!!
 }
 
-fun testRequest(): EngineLaunchRequest {
-    val root = File("build/fake-game")
+fun testRequest(root: File): EngineLaunchRequest {
     val record = GameRecord(
         id = "00000001", title = "Test", platform = Platform.GBA, engine = EngineRef("libretro-mgba"), launch = LaunchSpec("t.gba"),
         hash = ContentHash("00000001" + "0".repeat(56), HashMethod.ROM), import = ImportInfo(Instant.EPOCH, "t.gba", SourceKind.FILE, "0"),

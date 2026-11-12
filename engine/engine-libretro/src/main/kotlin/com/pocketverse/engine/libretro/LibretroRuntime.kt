@@ -7,7 +7,6 @@ import android.view.KeyEvent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import com.pocketverse.core.common.api.AtomicFiles
 import com.pocketverse.engine.api.api.EngineCapabilities
 import com.pocketverse.engine.api.api.EngineLaunchRequest
 import com.pocketverse.engine.api.api.EngineLifecycle
@@ -17,6 +16,9 @@ import com.pocketverse.engine.api.api.EngineState
 import com.pocketverse.engine.api.api.ExitReason
 import com.pocketverse.engine.api.api.LoadResult
 import com.pocketverse.engine.api.api.PadButton
+import com.pocketverse.engine.api.api.StateContainer
+import com.pocketverse.engine.api.api.StateHeader
+import com.pocketverse.engine.api.api.StateRead
 import com.pocketverse.engine.api.api.StateResult
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
@@ -44,6 +46,7 @@ internal class LibretroRuntime(
     override val capabilities = EngineCapabilities(saveStates = true, memoryCheats = true, dualScreen = core.dualScreen)
     override val lifecycle = EngineLifecycle()
     override var failureListener: ((String) -> Unit)? = null
+    override var readyListener: (() -> Unit)? = null
 
     private val owner: LifecycleOwner = object : LifecycleOwner {
         override val lifecycle: Lifecycle get() = registry
@@ -53,6 +56,8 @@ internal class LibretroRuntime(
 
     private var retro: GLRetroView? = null
     private var battery: File? = null
+    private var header: StateHeader? = null
+    private var lastFrame: File? = null
     private var failed = false
 
     // LibretroDroid loads the game on its GL thread once the view is on screen. Until then the native core does
@@ -77,11 +82,20 @@ internal class LibretroRuntime(
             battery = BatteryFile.of(request.paths, request.game.launch.file)
             saveRAMState = BatteryFile.read(battery!!)
         }
+        lastFrame = File(request.paths.engine, "last-frame.png")
+        header = StateHeader(request.game.engine.id, core.stateTag, request.game.hash.sha256)
         val view = GLRetroView(appContext, data)
         retro = view
         registry.addObserver(view)
         scope.launch { view.getGLRetroErrors().collect { code -> fail(failureMessage(code)) } }
-        scope.launch { view.getGLRetroEvents().collect { ready = true } }
+        scope.launch {
+            view.getGLRetroEvents().collect {
+                if (!ready) {
+                    ready = true
+                    readyListener?.invoke()
+                }
+            }
+        }
         lifecycle.move(EngineState.LOADED)
         registry.currentState = Lifecycle.State.CREATED // LibretroDroid.create(): loads the core library
         return LoadResult.Loaded
@@ -95,6 +109,8 @@ internal class LibretroRuntime(
 
     override fun pause() {
         lifecycle.move(EngineState.PAUSED)
+        // Once paused the picture can no longer be copied, so take the one the state slots will show now.
+        if (ready) lastFrame?.let { Thumbnail.captureBeforePause(activeViewOrNull() ?: return@let, it) }
         clock.pause()
         flushSave()
         registry.currentState = Lifecycle.State.STARTED
@@ -121,12 +137,18 @@ internal class LibretroRuntime(
     }
 
     override fun saveState(target: File): StateResult = if (!ready) NOT_READY else try {
-        val bytes = activeView().serializeState()
+        val view = activeView()
+        val bytes = view.serializeState()
         if (bytes.isEmpty()) {
             StateResult.Failed("This game cannot be saved as a state right now.")
         } else {
-            target.parentFile?.mkdirs()
-            AtomicFiles.write(target, bytes)
+            StateContainer.write(target, checkNotNull(header), bytes)
+            val thumbnail = File(target.parentFile, target.nameWithoutExtension + ".png")
+            if (lifecycle.state == EngineState.RUNNING) {
+                Thumbnail.capture(view, thumbnail) // best effort
+            } else {
+                lastFrame?.takeIf { it.isFile }?.copyTo(thumbnail, overwrite = true) // paused: reuse the picture taken at pause
+            }
             StateResult.Done
         }
     } catch (e: Exception) {
@@ -136,10 +158,17 @@ internal class LibretroRuntime(
     override fun loadState(source: File): StateResult = if (!ready) NOT_READY else try {
         if (!source.isFile) {
             StateResult.Failed("That state no longer exists.")
-        } else if (activeView().unserializeState(source.readBytes())) {
-            StateResult.Done
         } else {
-            StateResult.Failed("The emulator rejected that state. It may come from a different game or version.")
+            val bytes = source.readBytes()
+            when (val read = StateContainer.check(bytes, checkNotNull(header))) {
+                is StateRead.Rejected -> StateResult.Failed(read.message)
+                is StateRead.Ok ->
+                    if (activeView().unserializeState(bytes.copyOfRange(read.payloadOffset, bytes.size))) {
+                        StateResult.Done
+                    } else {
+                        StateResult.Failed("The emulator could not read that state.")
+                    }
+            }
         }
     } catch (e: Exception) {
         StateResult.Failed("The state could not be loaded: ${e.message}")
@@ -170,6 +199,8 @@ internal class LibretroRuntime(
         retro = null
         lifecycle.move(EngineState.CLOSED)
     }
+
+    private fun activeViewOrNull(): GLRetroView? = if (lifecycle.isActive) retro else null
 
     private fun activeView(): GLRetroView {
         check(lifecycle.isActive) { "engine is ${lifecycle.state}" }

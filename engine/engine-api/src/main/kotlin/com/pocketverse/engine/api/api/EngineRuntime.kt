@@ -88,6 +88,12 @@ interface EngineRuntime : AutoCloseable {
      */
     var failureListener: ((String) -> Unit)?
 
+    /**
+     * Called once when the game is actually running (the first frame). Until then [saveState], [loadState],
+     * [setButton] and [flushSave] are refused or ignored. May be called from any thread; set it before [load].
+     */
+    var readyListener: (() -> Unit)?
+
     /** Opens the game and its save data. Does not run it. */
     fun load(request: EngineLaunchRequest): LoadResult
 
@@ -102,7 +108,10 @@ interface EngineRuntime : AutoCloseable {
     /** Writes in-game save data (the battery save) to `paths.save` now. Called on pause and quit. */
     fun flushSave()
 
-    /** Writes a state to [target], atomically. Only when [EngineCapabilities.saveStates]. */
+    /**
+     * Writes a state to [target] (`StateContainer` format), atomically, and a thumbnail PNG next to it with the same
+     * base name when the engine can capture one. Only when [EngineCapabilities.saveStates].
+     */
     fun saveState(target: File): StateResult
 
     fun loadState(source: File): StateResult

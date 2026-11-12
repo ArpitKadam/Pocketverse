@@ -3,7 +3,22 @@ package com.pocketverse.feature.player.api
 
 import android.view.View
 import androidx.activity.compose.BackHandler
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import com.pocketverse.engine.api.api.StateResult
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -53,11 +68,20 @@ object PlayerTags {
     const val MENU_RESUME = "player_menu_resume"
     const val MENU_RESET = "player_menu_reset"
     const val MENU_EXIT = "player_menu_exit"
+    const val MENU_SAVE = "player_menu_save"
+    const val MENU_LOAD = "player_menu_load"
+    const val SLOT_DIALOG = "player_slot_dialog"
+    const val SLOT_ERROR = "player_slot_error"
+    const val SLOT_CANCEL = "player_slot_cancel"
+
+    fun slot(id: String) = "player_slot_$id"
+    fun slotDelete(id: String) = "player_slot_delete_$id"
     const val FAILED = "player_failed"
     const val FAILED_OK = "player_failed_ok"
 }
 
 private val PadInk = Color.White
+private const val AUTOSAVE_INTERVAL_MS = 60_000L
 private const val PAD_OPACITY = 0.5f // the installed MelonDS default for soft-input opacity
 
 /**
@@ -69,6 +93,13 @@ fun PlayerScreen(controller: PlayerController, onClose: () -> Unit, modifier: Mo
     val state by controller.state.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
     LaunchedEffect(state) { if (state == PlayerUiState.Ended) close() }
+    // A crash or a killed app should cost at most a minute of play.
+    LaunchedEffect(state == PlayerUiState.Playing) {
+        while (state == PlayerUiState.Playing) {
+            delay(AUTOSAVE_INTERVAL_MS)
+            controller.autosave()
+        }
+    }
 
     BackHandler(enabled = state == PlayerUiState.Playing) { controller.openMenu() }
     BackHandler(enabled = state == PlayerUiState.Menu) { controller.closeMenu() }
@@ -77,11 +108,7 @@ fun PlayerScreen(controller: PlayerController, onClose: () -> Unit, modifier: Mo
         val engine = controller.engine
         if (engine != null) GameWithPad(controller)
         when (val s = state) {
-            PlayerUiState.Menu -> PauseMenu(
-                onResume = controller::closeMenu,
-                onReset = controller::reset,
-                onExit = { controller.finish() },
-            )
+            PlayerUiState.Menu -> PauseMenu(controller)
             is PlayerUiState.Failed -> FailureDialog(s.message, onOk = { controller.finish() })
             else -> Unit
         }
@@ -177,14 +204,102 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.label(
 }
 
 @Composable
-private fun PauseMenu(onResume: () -> Unit, onReset: () -> Unit, onExit: () -> Unit) {
+private fun PauseMenu(controller: PlayerController) {
+    var slotMode by remember { mutableStateOf<SlotMode?>(null) }
     // Structure and sizes follow the installed MelonDS pause dialog: 358 dp wide, 48 dp rows (UI_SPEC_NDS 2.12).
-    Dialog(onDismissRequest = onResume) {
+    Dialog(onDismissRequest = { if (slotMode == null) controller.closeMenu() }) {
         Column(Modifier.width(358.dp).background(Color(0xFF424242)).testTag(PlayerTags.MENU)) {
             Text(stringResource(R.string.player_menu_title), color = Color.White, modifier = Modifier.padding(24.dp, 16.dp))
-            MenuRow(stringResource(R.string.player_menu_resume), PlayerTags.MENU_RESUME, onResume)
-            MenuRow(stringResource(R.string.player_menu_reset), PlayerTags.MENU_RESET, onReset)
-            MenuRow(stringResource(R.string.player_menu_exit), PlayerTags.MENU_EXIT, onExit)
+            MenuRow(stringResource(R.string.player_menu_resume), PlayerTags.MENU_RESUME, controller::closeMenu)
+            MenuRow(stringResource(R.string.player_menu_save), PlayerTags.MENU_SAVE) { slotMode = SlotMode.SAVE }
+            MenuRow(stringResource(R.string.player_menu_load), PlayerTags.MENU_LOAD) { slotMode = SlotMode.LOAD }
+            MenuRow(stringResource(R.string.player_menu_reset), PlayerTags.MENU_RESET, controller::reset)
+            MenuRow(stringResource(R.string.player_menu_exit), PlayerTags.MENU_EXIT) { controller.finish() }
+        }
+    }
+    slotMode?.let { mode ->
+        SlotDialog(
+            mode = mode,
+            controller = controller,
+            onDone = {
+                slotMode = null
+                if (mode == SlotMode.LOAD) controller.closeMenu()
+            },
+            onCancel = { slotMode = null },
+        )
+    }
+}
+
+private enum class SlotMode { SAVE, LOAD }
+
+@Composable
+private fun SlotDialog(mode: SlotMode, controller: PlayerController, onDone: () -> Unit, onCancel: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) } // bumps after a delete or a failed attempt so the list is re-read
+    var error by remember { mutableStateOf<String?>(null) }
+    val slots = remember(version) { controller.slots.list() }
+    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+    Dialog(onDismissRequest = onCancel) {
+        Column(Modifier.width(358.dp).background(Color(0xFF424242)).testTag(PlayerTags.SLOT_DIALOG)) {
+            Text(
+                stringResource(if (mode == SlotMode.SAVE) R.string.player_slot_title_save else R.string.player_slot_title_load),
+                color = Color.White,
+                modifier = Modifier.padding(24.dp, 16.dp),
+            )
+            error?.let {
+                Text(it, color = Color(0xFFFF8A80), modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp).testTag(PlayerTags.SLOT_ERROR))
+            }
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                for (info in slots) {
+                    val label = if (info.slot is StateSlot.Numbered) {
+                        stringResource(R.string.player_slot_n, info.slot.number)
+                    } else {
+                        stringResource(R.string.player_slot_quick)
+                    }
+                    SlotRow(
+                        info = info,
+                        label = label,
+                        whenSaved = info.savedAtMillis?.let { format.format(Date(it)) } ?: stringResource(R.string.player_slot_empty),
+                        enabled = mode == SlotMode.SAVE || !info.isEmpty,
+                        onClick = {
+                            val result = if (mode == SlotMode.SAVE) controller.saveSlot(info.slot) else controller.loadSlot(info.slot)
+                            when (result) {
+                                StateResult.Done -> onDone()
+                                is StateResult.Failed -> {
+                                    error = result.message
+                                    version++
+                                }
+                            }
+                        },
+                        onDelete = {
+                            controller.deleteSlot(info.slot)
+                            version++
+                        },
+                    )
+                }
+            }
+            TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End).padding(8.dp).testTag(PlayerTags.SLOT_CANCEL)) {
+                Text(stringResource(R.string.player_slot_cancel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlotRow(info: SlotInfo, label: String, whenSaved: String, enabled: Boolean, onClick: () -> Unit, onDelete: () -> Unit) {
+    val thumb = remember(info.thumbnail, info.savedAtMillis) { info.thumbnail?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
+    Row(
+        Modifier.fillMaxWidth().height(64.dp).clickable(enabled = enabled, onClick = onClick).testTag(PlayerTags.slot(info.slot.id)).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(64.dp, 43.dp).background(Color.Black)) {
+            thumb?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(label, color = if (enabled) Color.White else Color.Gray)
+            Text(whenSaved, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+        }
+        if (!info.isEmpty) {
+            TextButton(onClick = onDelete, modifier = Modifier.testTag(PlayerTags.slotDelete(info.slot.id))) { Text("\u2715", color = Color.White) }
         }
     }
 }

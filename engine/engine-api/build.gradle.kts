@@ -7,4 +7,5 @@ plugins {
 dependencies {
     // GameRecord and EngineRef are part of this module's public API.
     api(project(":core:core-model"))
+    implementation(project(":core:core-common"))
 }

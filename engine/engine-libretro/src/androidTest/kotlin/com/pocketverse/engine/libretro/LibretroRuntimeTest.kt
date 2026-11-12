@@ -22,6 +22,8 @@ import com.pocketverse.engine.api.api.ExitReason
 import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.api.api.LoadResult
 import com.pocketverse.engine.api.api.PadButton
+import com.pocketverse.engine.api.api.StateContainer
+import com.pocketverse.engine.api.api.StateHeader
 import com.pocketverse.engine.api.api.StateResult
 import com.pocketverse.engine.libretro.api.LibretroEngineProvider
 import java.io.File
@@ -71,6 +73,8 @@ class LibretroRuntimeTest {
         val engine = onMain { provider.create(EngineRef("libretro-mgba")) }
         var failure: String? = null
         engine.failureListener = { failure = it }
+        var ready = false
+        engine.readyListener = { ready = true }
 
         val battery = File(paths.save, "loop.sav").also { it.parentFile!!.mkdirs(); it.writeBytes(savePattern) }
         assertEquals(LoadResult.Loaded, onMain { engine.load(EngineLaunchRequest(record, paths)) })
@@ -96,9 +100,25 @@ class LibretroRuntimeTest {
             // (mGBA pads a cartridge of unknown save type up to 128 KiB, so compare what we put in.)
             assertArrayEquals(savePattern, battery.readBytes().copyOf(savePattern.size))
             assertTrue(state.length() > 1000)
+            // The state carries the Pocketverse header, and a thumbnail sits next to it.
+            assertEquals("PVST", String(state.readBytes().copyOf(4)))
+            // The picture is copied in the background: give it a moment.
+            val thumb = File(paths.state, "slot1.png")
+            val thumbDeadline = System.currentTimeMillis() + 3000
+            while (!thumb.exists() && System.currentTimeMillis() < thumbDeadline) Thread.sleep(50)
+            assertTrue("thumbnail", thumb.length() > 0)
+            assertTrue("ready listener", ready)
             onMain { engine.setButton(PadButton.A, true); engine.setButton(PadButton.A, false) }
             assertEquals(StateResult.Done, onMain { engine.loadState(state) })
             assertTrue(onMain { engine.loadState(File(root, "missing.state")) } is StateResult.Failed)
+            // A state written for another game is refused by name, not fed to the core.
+            val foreign = File(paths.state, "foreign.state")
+            StateContainer.write(foreign, StateHeader("libretro-mgba", "mgba-662dada", "ff".repeat(32)), ByteArray(100))
+            val refused = onMain { engine.loadState(foreign) } as StateResult.Failed
+            assertTrue(refused.message, refused.message.contains("different game"))
+            // Garbage is not a state either.
+            val junk = File(paths.state, "junk.state").also { it.writeBytes(ByteArray(500) { 7 }) }
+            assertTrue(onMain { engine.loadState(junk) } is StateResult.Failed)
 
             onMain { engine.pause() }
             onMain { engine.resume() }
