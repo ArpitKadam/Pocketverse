@@ -120,6 +120,15 @@ class LibraryTest {
     }
 
     @Test
+    fun `folder finds a game by its plain name and refuses names that could leave the library`() {
+        val lib = Library(tmp)
+        val game = lib.beginImport(record()).commit()
+        assertEquals(game.root.canonicalFile, lib.folder(game.name)!!.root.canonicalFile)
+        assertEquals(null, lib.folder("Nothing [00000000]"))
+        listOf("", ".", "..", "a/b", "a\\b", ".hidden").forEach { assertThrows<IllegalArgumentException> { lib.folder(it) } }
+    }
+
+    @Test
     fun `writeMeta replaces the file atomically and leaves no temp file`() {
         val lib = Library(tmp)
         val game = lib.beginImport(record()).commit()

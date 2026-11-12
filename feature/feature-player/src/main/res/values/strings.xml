@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_title">Pause</string>
+    <string name="player_menu_resume">Resume</string>
+    <string name="player_menu_reset">Reset</string>
+    <string name="player_menu_exit">Exit</string>
+    <string name="player_failed_title">The game stopped</string>
+    <string name="player_failed_ok">Back to library</string>
+</resources>

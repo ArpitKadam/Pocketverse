@@ -64,6 +64,7 @@ fun LibraryScreen(
     onImportFile: (() -> Unit)? = null,
     onImportFolder: (() -> Unit)? = null,
     onDeleteGame: ((GameEntry) -> Unit)? = null,
+    onPlayGame: ((GameEntry) -> Unit)? = null,
 ) {
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -82,7 +83,7 @@ fun LibraryScreen(
                         tag = LibraryTags.EMPTY,
                         action = onAddTestGame?.let { stringResource(R.string.library_add_test_game) to it },
                     )
-                    else -> GameList(state.games, onDeleteGame)
+                    else -> GameList(state.games, onDeleteGame, onPlayGame)
                 }
             }
             if (state.unreadableFolders > 0) {
@@ -145,24 +146,24 @@ private fun CenteredMessage(title: String, hint: String, tag: String, action: Pa
 }
 
 @Composable
-private fun GameList(games: List<GameEntry>, onDelete: ((GameEntry) -> Unit)?) {
+private fun GameList(games: List<GameEntry>, onDelete: ((GameEntry) -> Unit)?, onPlay: ((GameEntry) -> Unit)?) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(LibraryTags.LIST),
         contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp), // room for the import button
     ) {
-        items(games, key = { it.folderName }) { game -> GameRow(game, onDelete) }
+        items(games, key = { it.folderName }) { game -> GameRow(game, onDelete, onPlay) }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GameRow(game: GameEntry, onDelete: ((GameEntry) -> Unit)?) {
+private fun GameRow(game: GameEntry, onDelete: ((GameEntry) -> Unit)?, onPlay: ((GameEntry) -> Unit)?) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     Box {
         Column(
             Modifier.fillMaxWidth()
-                .combinedClickable(onClick = {}, onLongClick = { if (onDelete != null) menu = true })
+                .combinedClickable(onClick = { onPlay?.invoke(game) }, onLongClick = { if (onDelete != null) menu = true })
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Text(game.title, style = MaterialTheme.typography.titleMedium)

@@ -65,7 +65,7 @@ Do not start P2-n+1 before "Go for P2-n+1".
 | P3-1 | `engine-api` contract (runtime, provider, capabilities, lifecycle) and `docs/architecture/ENGINE_API.md` | done, awaiting review |
 | P3-2 | Hosting spike: build mGBA and melonDS libretro cores for arm64 with the NDK, confirm the LibretroDroid artifact and licence, run a ROM on the owner's phone and measure frame time | done, awaiting review (CPU share measured, not frame time) |
 | P3-3 | `engine-libretro`: provider and runtime (load, run, pause, input, audio, SRAM save) for GBA | done, awaiting review |
-| P3-4 | `feature-player`: in-game screen, on-screen pad (MelonDS placement), pause menu, wired from the library | todo |
+| P3-4 | `feature-player`: in-game screen, on-screen pad (MelonDS placement), pause menu, wired from the library | done, awaiting review |
 | P3-5 | Save states, state slots UI and autostate (resume, crash recovery) | todo |
 | P3-6 | NDS: dual-screen layouts, touch, BIOS handling (open-source replacement first) | todo |
 

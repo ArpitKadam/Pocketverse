@@ -79,6 +79,15 @@ class Library(val root: File) {
         return LibraryScan(games, problems)
     }
 
+    /** The game folder called [folderName], or null if there is none. Must be a plain name, like [delete]. */
+    fun folder(folderName: String): GameFolder? {
+        require(folderName.isNotEmpty() && '/' !in folderName && '\\' !in folderName && folderName != "." && folderName != ".." && !folderName.startsWith(".")) {
+            "not a plain folder name: '$folderName'"
+        }
+        val dir = File(root, folderName)
+        return if (dir.isDirectory) GameFolder(dir) else null
+    }
+
     /**
      * Deletes the game folder called [folderName]. The folder is first renamed to a hidden name, so the game
      * disappears from the library in one atomic step even if the app dies while the files are being removed;

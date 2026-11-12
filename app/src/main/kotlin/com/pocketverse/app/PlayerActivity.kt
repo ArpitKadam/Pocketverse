@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.pocketverse.app
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.util.Log
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.pocketverse.core.model.api.PlayStats
+import com.pocketverse.core.storage.api.GameFolder
+import com.pocketverse.engine.api.api.EngineLaunchRequest
+import com.pocketverse.engine.api.api.EngineResult
+import com.pocketverse.engine.api.api.GamePaths
+import com.pocketverse.engine.libretro.api.LibretroEngineProvider
+import com.pocketverse.feature.player.api.PlayerController
+import com.pocketverse.feature.player.api.PlayerScreen
+import java.time.Instant
+
+/**
+ * Plays one game from the library. Runs in the main process for now; the one-process-per-engine split in
+ * `docs/architecture/MODULE_MAP.md` (change 5) is validated in Phase 5, when script engines arrive.
+ */
+class PlayerActivity : ComponentActivity() {
+    private var controller: PlayerController? = null
+    private var folder: GameFolder? = null
+    private var recorded = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val library = (application as PocketverseApp).library.getOrNull()
+        val gameFolder = intent.getStringExtra(EXTRA_FOLDER)?.let { name -> runCatching { library?.folder(name) }.getOrNull() }
+        if (gameFolder == null) {
+            finish()
+            return
+        }
+        folder = gameFolder
+        val record = try {
+            gameFolder.readMeta()
+        } catch (e: Exception) {
+            Log.w(TAG, "cannot read ${gameFolder.name}", e)
+            finish()
+            return
+        }
+
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+
+        val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine)
+        val player = PlayerController(LibretroEngineProvider(this), EngineLaunchRequest(record, paths))
+        // Load before the screen exists: the engine's view has to be created before Compose attaches it.
+        player.start()
+        controller = player
+
+        setContent {
+            MaterialTheme {
+                PlayerScreen(player, onClose = ::endSession)
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        controller?.onHostPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        controller?.onHostResume()
+    }
+
+    override fun onDestroy() {
+        // Covers the system closing the screen (not only the Exit menu item): the game is saved and released.
+        controller?.let { record(it.finish()) }
+        controller = null
+        super.onDestroy()
+    }
+
+    private fun endSession() {
+        controller?.let { record(it.finish()) }
+        finish()
+    }
+
+    /** Adds this session to the game's play time and launch count in `meta.json`. */
+    private fun record(result: EngineResult?) {
+        val gameFolder = folder
+        if (recorded || result == null || gameFolder == null) return
+        recorded = true
+        try {
+            val meta = gameFolder.readMeta()
+            val old = meta.stats ?: PlayStats()
+            gameFolder.writeMeta(
+                meta.copy(stats = PlayStats(old.playTimeSeconds + result.playTimeMillis / 1000, Instant.now(), old.launchCount + 1)),
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "could not record play time for ${gameFolder.name}", e)
+        }
+    }
+
+    companion object {
+        private const val TAG = "PlayerActivity"
+        private const val EXTRA_FOLDER = "folder"
+
+        fun intent(context: Context, folderName: String): Intent =
+            Intent(context, PlayerActivity::class.java).putExtra(EXTRA_FOLDER, folderName)
+    }
+}
