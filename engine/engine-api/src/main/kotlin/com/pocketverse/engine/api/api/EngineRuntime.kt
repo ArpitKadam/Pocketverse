@@ -29,6 +29,12 @@ data class GamePaths(
     val cheats: File,
     /** Generated files (caches, compiled scripts, logs). Never written into [game]. */
     val engine: File,
+    /**
+     * Where the user's console BIOS and firmware files live (`bios7.bin`, `bios9.bin`, `firmware.bin`), shared by all
+     * games: `<library>/.system`. Engines only read it. Without the files the DS core falls back to its built-in
+     * open BIOS.
+     */
+    val system: File = File(engine, "system"),
 )
 
 data class EngineLaunchRequest(
@@ -38,6 +44,15 @@ data class EngineLaunchRequest(
 
 /** A button on the virtual or physical pad. Both GBA and DS pads are covered; the GBA has no X or Y. */
 enum class PadButton { A, B, X, Y, L, R, START, SELECT, UP, DOWN, LEFT, RIGHT }
+
+/** How a dual-screen game's two screens are arranged in the engine's picture. Single-screen engines ignore it. */
+enum class ScreenLayout {
+    /** One above the other; for a phone held upright. */
+    STACKED,
+
+    /** Next to each other; for a phone held sideways. */
+    SIDE_BY_SIDE,
+}
 
 enum class ExitReason {
     /** The player left. */
@@ -76,7 +91,8 @@ sealed interface StateResult {
  * Threading: all methods may be called from the main thread and return quickly. The engine runs its own
  * emulation thread. [close] must always be called, also after a crash.
  *
- * Order: [load], then [start]; [pause] and [resume] any number of times; [stop] once, then [close].
+ * Order: [load], then [start]; [pause] and [resume] any number of times; [stop] once, then [close]. There is no reset:
+ * starting over is a new engine (`PlayerController.reset`), because a core's own reset is not reliable under a host.
  */
 interface EngineRuntime : AutoCloseable {
     val capabilities: EngineCapabilities
@@ -103,8 +119,6 @@ interface EngineRuntime : AutoCloseable {
 
     fun resume()
 
-    fun reset()
-
     /** Writes in-game save data (the battery save) to `paths.save` now. Called on pause and quit. */
     fun flushSave()
 
@@ -118,8 +132,14 @@ interface EngineRuntime : AutoCloseable {
 
     fun setButton(button: PadButton, pressed: Boolean)
 
-    /** DS touch screen. [x] and [y] are 0..1 across the touch screen; [pressed] false lifts the stylus. */
+    /**
+     * DS touch screen. [x] and [y] are 0..1 across the engine's whole picture (top-left is 0,0), whatever the
+     * [ScreenLayout]; the engine works out which screen was touched. [pressed] false lifts the stylus.
+     */
     fun setTouch(x: Float, y: Float, pressed: Boolean)
+
+    /** Arranges the two screens of a dual-screen game ([EngineCapabilities.dualScreen]). May be called at any time. */
+    fun setScreenLayout(layout: ScreenLayout) = Unit
 
     /**
      * The drawing surface. On Android this is an `android.view.View`; `engine-api` is a plain Kotlin module

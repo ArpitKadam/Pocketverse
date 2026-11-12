@@ -70,13 +70,53 @@ class PlayerControllerTest {
     }
 
     @Test
-    fun `reset resets and returns to the game`() {
+    fun `reset stops this engine and plays on in a new one that does not load the resume state`() {
+        val first = FakeEngine(Any())
+        val second = FakeEngine(Any())
+        val c = PlayerController(FakeProvider(mutableListOf(first, second)), testRequest(tmp.root)) { it() }
+        c.slots.file(StateSlot.Auto).also { it.parentFile!!.mkdirs(); it.writeBytes(byteArrayOf(9)) }
+        c.start()
+        c.openMenu()
+
+        c.reset()
+
+        assertEquals(listOf("load", "start", "pause", "stop", "close"), first.calls)
+        assertEquals(listOf("load", "start"), second.calls)
+        assertEquals(second, c.engine)
+        assertEquals(PlayerUiState.Playing, c.state.value)
+        second.readyListener!!.invoke()
+        assertEquals(false, second.calls.any { it.startsWith("load:") }) // a fresh start, not the resume state
+    }
+
+    @Test
+    fun `reset outside the menu does nothing`() {
         val (c, e) = started()
+        c.reset()
+        assertEquals(listOf("load", "start"), e.calls)
+    }
+
+    @Test
+    fun `play time from before a reset is counted in the result`() {
+        val first = FakeEngine(Any())
+        val second = FakeEngine(Any())
+        val c = PlayerController(FakeProvider(mutableListOf(first, second)), testRequest(tmp.root)) { it() }
+        c.start()
         c.openMenu()
         c.reset()
-        assertTrue("reset" in e.calls)
-        assertEquals(PlayerUiState.Playing, c.state.value)
-        assertEquals(EngineState.RUNNING, e.lifecycle.state)
+        val result = c.finish()
+        assertEquals(2 * 1234L, result!!.playTimeMillis) // the fake reports 1234 ms per engine
+    }
+
+    @Test
+    fun `a reset that cannot start the new engine ends in a failure message`() {
+        val first = FakeEngine(Any())
+        val second = FakeEngine(Any(), com.pocketverse.engine.api.api.LoadResult.Failed("The game file is missing."))
+        val c = PlayerController(FakeProvider(mutableListOf(first, second)), testRequest(tmp.root)) { it() }
+        c.start()
+        c.openMenu()
+        c.reset()
+        assertEquals(PlayerUiState.Failed("The game file is missing."), c.state.value)
+        assertNull(c.engine)
     }
 
     @Test
@@ -126,7 +166,7 @@ class PlayerControllerTest {
     fun `calls after a finish do nothing`() {
         val (c, e) = started()
         c.finish()
-        c.openMenu(); c.onHostPause(); c.onHostResume(); c.reset()
+        c.openMenu(); c.onHostPause(); c.onHostResume()
         assertEquals(PlayerUiState.Ended, c.state.value)
         assertEquals(listOf("load", "start", "save:auto.state", "stop", "close"), e.calls)
     }

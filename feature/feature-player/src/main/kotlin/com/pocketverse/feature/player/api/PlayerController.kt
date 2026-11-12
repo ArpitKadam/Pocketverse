@@ -3,6 +3,7 @@ package com.pocketverse.feature.player.api
 
 import android.os.Handler
 import android.os.Looper
+import com.pocketverse.core.model.api.Platform
 import com.pocketverse.engine.api.api.EngineLaunchRequest
 import com.pocketverse.engine.api.api.EngineProvider
 import com.pocketverse.engine.api.api.EngineResult
@@ -44,20 +45,30 @@ class PlayerController(
     private val onMain: (() -> Unit) -> Unit = { block -> Handler(Looper.getMainLooper()).post(block) },
 ) {
     val slots = StateSlots(request.paths)
+    val platform: Platform get() = request.game.platform
     private var autoTried = false
 
     private val _state = MutableStateFlow<PlayerUiState>(PlayerUiState.Idle)
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
-    /** Set after a successful [start]; the screen reads its `view` and sends buttons to it. */
-    var engine: EngineRuntime? = null
-        private set
+    private val _engine = MutableStateFlow<EngineRuntime?>(null)
+
+    /** The running engine, or null before [start], after a failure, and while [reset] swaps it. The screen shows its `view`. */
+    val engineFlow: StateFlow<EngineRuntime?> = _engine.asStateFlow()
+    val engine: EngineRuntime? get() = _engine.value
+
+    /** Play time of engines already stopped by [reset], added to the last one's in the result. */
+    private var carriedMillis = 0L
 
     private var hostPaused = false
     private var result: EngineResult? = null
 
     fun start() {
         if (engine != null) return
+        launch()
+    }
+
+    private fun launch() {
         if (!provider.supports(request.game.engine)) {
             _state.value = PlayerUiState.Failed("This game cannot be played yet: its emulator is not available.")
             return
@@ -67,7 +78,7 @@ class PlayerController(
         e.failureListener = { message -> if (_state.value != PlayerUiState.Ended) _state.value = PlayerUiState.Failed(message) }
         when (val loaded = e.load(request)) {
             LoadResult.Loaded -> {
-                engine = e
+                _engine.value = e
                 e.start()
                 _state.value = PlayerUiState.Playing
             }
@@ -120,9 +131,20 @@ class PlayerController(
         _state.value = PlayerUiState.Playing
     }
 
+    /**
+     * Starts the game over. Done by stopping this engine (which saves the game's own save) and starting a new one,
+     * not by asking the core to reset: melonDS's reset reloads the ROM from memory the host has already freed, and
+     * hung the whole app on the device. A new engine also reloads the save from disk, so nothing in memory is lost.
+     */
     fun reset() {
-        engine?.reset()
-        closeMenu()
+        val old = engine ?: return
+        if (_state.value != PlayerUiState.Menu) return
+        if (old.lifecycle.isActive) carriedMillis += old.stop(ExitReason.USER_QUIT).playTimeMillis
+        old.close()
+        _engine.value = null
+        autoTried = true // a fresh start must not load the resume state
+        hostPaused = false
+        launch()
     }
 
     /** The app went to the background (or lost focus): stop the game without touching the menu state. */
@@ -147,9 +169,14 @@ class PlayerController(
         val e = engine
         if (e != null) {
             autosave()
-            result = if (e.lifecycle.isActive) e.stop(reason) else null
+            val last = if (e.lifecycle.isActive) e.stop(reason) else null
+            result = when {
+                last != null -> EngineResult(last.reason, last.playTimeMillis + carriedMillis, last.message)
+                carriedMillis > 0 -> EngineResult(reason, carriedMillis)
+                else -> null
+            }
             e.close()
-            engine = null
+            _engine.value = null
         }
         _state.value = PlayerUiState.Ended
         return result

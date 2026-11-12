@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -80,5 +81,24 @@ class SupportTest {
         assertNull(LibretroCore.forEngine("mkxp"))
         assertNotNull(failureMessage(1))
         assertFalse(failureMessage(1) == failureMessage(-1))
+    }
+
+    @Test
+    fun `melonds is a dual screen core that takes absolute touch`() {
+        val core = LibretroCore.forEngine("libretro-melonds")!!
+        assertEquals("libmelonds_libretro.so", core.fileName)
+        assertTrue(core.dualScreen)
+        assertEquals("Touch", core.options["melonds_touch_mode"])
+        assertEquals(MELONDS_STACKED, core.options[MELONDS_LAYOUT_KEY])
+        assertFalse(LibretroCore.forEngine("libretro-mgba")!!.dualScreen)
+        // melonDS keeps its own save file; mGBA hands its save RAM to the host
+        assertTrue(core.ownsSaveFile)
+        assertFalse(LibretroCore.forEngine("libretro-mgba")!!.ownsSaveFile)
+    }
+
+    @Test
+    fun `every core has its own state tag so states never cross cores`() {
+        val tags = LibretroCore.ALL.map { it.stateTag }
+        assertEquals(tags.size, tags.toSet().size)
     }
 }

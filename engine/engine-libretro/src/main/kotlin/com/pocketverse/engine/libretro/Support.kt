@@ -8,14 +8,39 @@ import com.pocketverse.engine.api.api.PadButton
 import com.swordfish.libretrodroid.LibretroDroid
 import java.io.File
 
+internal const val MELONDS_LAYOUT_KEY = "melonds_screen_layout"
+internal const val MELONDS_STACKED = "Top/Bottom"
+internal const val MELONDS_SIDE_BY_SIDE = "Left/Right"
+
 /** A libretro core we ship, built by `tools/build-cores.sh` and packaged as `lib<libName>.so`. */
-internal data class LibretroCore(val engineId: String, val libName: String, val stateTag: String, val dualScreen: Boolean) {
+internal data class LibretroCore(
+    val engineId: String,
+    val libName: String,
+    val stateTag: String,
+    val dualScreen: Boolean,
+    /** Core options set before the game starts (libretro variable key to value). */
+    val options: Map<String, String> = emptyMap(),
+    /**
+     * True when the core reads and writes `<game name>.sav` itself in the saves directory and does not expose its save
+     * RAM to the host (melonDS). Such a core gets `save/` as its saves directory; for the others the host moves the
+     * save RAM in and out (`BatteryFile`).
+     */
+    val ownsSaveFile: Boolean = false,
+) {
     /** File name Android extracts into the native library directory. */
     val fileName: String get() = "lib$libName.so"
 
     companion object {
         val ALL = listOf(
             LibretroCore("libretro-mgba", "mgba_libretro", stateTag = "mgba-662dada", dualScreen = false),
+            LibretroCore(
+                "libretro-melonds", "melonds_libretro", stateTag = "melonds-66b5d26", dualScreen = true, ownsSaveFile = true,
+                options = mapOf(
+                    // The default "Mouse" moves a cursor; a phone screen needs the stylus to land where the finger does.
+                    "melonds_touch_mode" to "Touch",
+                    "melonds_screen_layout" to MELONDS_STACKED,
+                ),
+            ),
         )
 
         fun forEngine(engineId: String): LibretroCore? = ALL.firstOrNull { it.engineId == engineId }

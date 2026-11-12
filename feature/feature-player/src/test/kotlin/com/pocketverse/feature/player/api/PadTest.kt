@@ -117,4 +117,62 @@ class PadTest {
             events,
         )
     }
+
+    private val dsPortrait = PadLayouts.nds(411.4f, 914.3f, topInset = 37f)
+    private val dsLandscape = PadLayouts.nds(914.3f, 411.4f)
+
+    @Test
+    fun `the ds pad adds X and Y and keeps the six gba buttons`() {
+        val buttons = dsPortrait.controls.mapNotNull { it.button }.toSet()
+        assertEquals(setOf(PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.L, PadButton.R, PadButton.START, PadButton.SELECT), buttons)
+        // the gba layout is unchanged by the ds one
+        assertFalse(PadButton.X in portrait.controls.mapNotNull { it.button })
+    }
+
+    @Test
+    fun `ds portrait stacks the two screens, full width, below the cutout and above the controls`() {
+        assertEquals(37f, dsPortrait.screen.top, 0.01f)
+        assertEquals(411.4f, dsPortrait.screen.width, 0.01f)
+        assertEquals(411.4f * 1.5f, dsPortrait.screen.height, 0.01f) // 256 x 384
+        dsPortrait.controls.forEach { assertTrue("${it.label} overlaps the screens", it.box.top >= dsPortrait.screen.bottom) }
+        assertFalse(dsPortrait.landscape)
+    }
+
+    @Test
+    fun `ds landscape puts the screens side by side across the width and keeps controls on screen`() {
+        assertTrue(dsLandscape.landscape)
+        assertEquals(914.3f, dsLandscape.screen.width, 0.01f)
+        assertEquals(914.3f * 3f / 8f, dsLandscape.screen.height, 0.01f) // 512 x 192
+        assertEquals(0f, dsLandscape.screen.top, 0.01f)
+        dsLandscape.controls.forEach {
+            assertTrue(it.label, it.box.left >= 0f && it.box.right <= 914.3f + 0.01f && it.box.top >= 0f && it.box.bottom <= 411.4f + 0.01f)
+        }
+    }
+
+    @Test
+    fun `a very wide screen fits the two screens by height and centres them`() {
+        val l = PadLayouts.nds(1200f, 400f) // 8:3 across the full width would be 450 dp tall
+        assertEquals(400f * 8f / 3f, l.screen.width, 0.5f)
+        assertEquals(400f, l.screen.height, 0.5f)
+        assertEquals((1200f - l.screen.width) / 2f, l.screen.left, 0.5f)
+    }
+
+    @Test
+    fun `the diamond has X above A and B below, Y to the left`() {
+        val x = dsLandscape.control(PadButton.X).box
+        val y = dsLandscape.control(PadButton.Y).box
+        val a = dsLandscape.control(PadButton.A).box
+        val b = dsLandscape.control(PadButton.B).box
+        assertTrue(x.centerY < a.centerY && b.centerY > a.centerY)
+        assertTrue(y.centerX < a.centerX && Math.abs(y.centerY - a.centerY) < 1f)
+        assertEquals(setOf(PadButton.X), dsLandscape.buttonsAt(x.centerX, x.centerY))
+    }
+
+    @Test
+    fun `a finger on the screen area and not on a control is not a button press`() {
+        val s = dsPortrait.screen
+        assertTrue(s.contains(s.centerX, s.centerY))
+        assertEquals(emptySet<PadButton>(), dsPortrait.buttonsAt(s.centerX, s.centerY))
+        assertFalse(s.contains(s.centerX, s.bottom + 5f))
+    }
 }

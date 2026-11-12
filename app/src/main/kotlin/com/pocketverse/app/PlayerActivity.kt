@@ -20,6 +20,7 @@ import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.libretro.api.LibretroEngineProvider
 import com.pocketverse.feature.player.api.PlayerController
 import com.pocketverse.feature.player.api.PlayerScreen
+import java.io.File
 import java.time.Instant
 
 /**
@@ -55,7 +56,7 @@ class PlayerActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
 
-        val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine)
+        val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine, system = File(gameFolder.root.parentFile, ".system"))
         val player = PlayerController(LibretroEngineProvider(this), EngineLaunchRequest(record, paths))
         // Load before the screen exists: the engine's view has to be created before Compose attaches it.
         player.start()

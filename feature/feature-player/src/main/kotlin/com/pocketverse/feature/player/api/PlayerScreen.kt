@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
+import com.pocketverse.core.model.api.Platform
+import com.pocketverse.engine.api.api.ScreenLayout
 import com.pocketverse.engine.api.api.StateResult
 import java.text.DateFormat
 import java.util.Date
@@ -37,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import com.pocketverse.engine.api.api.EngineRuntime
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -105,8 +109,9 @@ fun PlayerScreen(controller: PlayerController, onClose: () -> Unit, modifier: Mo
     BackHandler(enabled = state == PlayerUiState.Menu) { controller.closeMenu() }
 
     Box(modifier.fillMaxSize().background(Color.Black)) {
-        val engine = controller.engine
-        if (engine != null) GameWithPad(controller)
+        val engine by controller.engineFlow.collectAsStateWithLifecycle()
+        // A new engine (after Reset) has a new view: key the whole game layer on it.
+        engine?.let { e -> key(e) { GameWithPad(controller, e) } }
         when (val s = state) {
             PlayerUiState.Menu -> PauseMenu(controller)
             is PlayerUiState.Failed -> FailureDialog(s.message, onOk = { controller.finish() })
@@ -116,12 +121,18 @@ fun PlayerScreen(controller: PlayerController, onClose: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun GameWithPad(controller: PlayerController) {
-    val engine = controller.engine ?: return
+private fun GameWithPad(controller: PlayerController, engine: EngineRuntime) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val cutout = with(density) { WindowInsets.displayCutout.getTop(density).toDp().value }
-        val layout = remember(maxWidth, maxHeight, cutout) { PadLayouts.gba(maxWidth.value, maxHeight.value, cutout) }
+        val isDs = controller.platform == Platform.NDS
+        val layout = remember(maxWidth, maxHeight, cutout, isDs) {
+            if (isDs) PadLayouts.nds(maxWidth.value, maxHeight.value, cutout) else PadLayouts.gba(maxWidth.value, maxHeight.value, cutout)
+        }
+        // Two screens: stacked when upright, side by side when sideways.
+        LaunchedEffect(engine, layout.landscape) {
+            engine.setScreenLayout(if (layout.landscape) ScreenLayout.SIDE_BY_SIDE else ScreenLayout.STACKED)
+        }
         val pad = remember(engine) { PadState { button, pressed -> engine.setButton(button, pressed) } }
         val view = remember(engine) { engine.view as View }
 
@@ -133,34 +144,54 @@ private fun GameWithPad(controller: PlayerController) {
                 .offset(layout.screen.left.dp, layout.screen.top.dp)
                 .size(layout.screen.width.dp, layout.screen.height.dp),
         )
-        PadOverlay(layout, pad, onMenu = controller::openMenu, modifier = Modifier.fillMaxSize())
+        PadOverlay(
+            layout,
+            pad,
+            onMenu = controller::openMenu,
+            onTouch = if (engine.capabilities.dualScreen) engine::setTouch else null,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
 @Composable
-private fun PadOverlay(layout: PadLayout, pad: PadState, onMenu: () -> Unit, modifier: Modifier) {
+private fun PadOverlay(layout: PadLayout, pad: PadState, onMenu: () -> Unit, onTouch: ((Float, Float, Boolean) -> Unit)?, modifier: Modifier) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val menu by rememberUpdatedState(onMenu)
     Canvas(
         modifier.alpha(PAD_OPACITY).pointerInput(layout) {
             var menuDown = false
+            var touching = false
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
                     val held = mutableSetOf<com.pocketverse.engine.api.api.PadButton>()
                     var onMenuNow = false
+                    var stylus: Offset? = null // a finger on the game picture, not on a control
                     for (change in event.changes) {
                         if (!change.pressed) continue
                         val x = change.position.x / density.density
                         val y = change.position.y / density.density
                         val hit = layout.buttonsAt(x, y)
                         val menuHit = layout.menuAt(x, y)
-                        if (hit.isNotEmpty() || menuHit) change.consume()
+                        if (hit.isNotEmpty() || menuHit) {
+                            change.consume()
+                        } else if (stylus == null && onTouch != null && layout.screen.contains(x, y)) {
+                            stylus = Offset(x, y)
+                        }
                         held += hit
                         onMenuNow = onMenuNow || menuHit
                     }
                     pad.update(held)
+                    val s = stylus
+                    if (s != null && onTouch != null) {
+                        onTouch((s.x - layout.screen.left) / layout.screen.width, (s.y - layout.screen.top) / layout.screen.height, true)
+                        touching = true
+                    } else if (touching) {
+                        onTouch?.invoke(0f, 0f, false)
+                        touching = false
+                    }
                     if (onMenuNow && !menuDown) menu()
                     menuDown = onMenuNow
                 }

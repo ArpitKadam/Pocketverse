@@ -9,6 +9,8 @@ data class DpBox(val left: Float, val top: Float, val width: Float, val height: 
     val bottom: Float get() = top + height
     val centerX: Float get() = left + width / 2
     val centerY: Float get() = top + height / 2
+
+    fun contains(x: Float, y: Float) = x >= left && x <= right && y >= top && y <= bottom
 }
 
 enum class PadKind { DPAD, ROUND, SHOULDER, MENU }
@@ -17,7 +19,7 @@ enum class PadKind { DPAD, ROUND, SHOULDER, MENU }
 data class PadControl(val kind: PadKind, val box: DpBox, val button: PadButton?, val label: String = "")
 
 /** Where the game picture goes and where each control sits, for one screen size. All values in dp. */
-data class PadLayout(val screen: DpBox, val controls: List<PadControl>) {
+data class PadLayout(val screen: DpBox, val controls: List<PadControl>, val landscape: Boolean = false) {
     /** Buttons held by a finger at ([x], [y]). The cross can give two (a diagonal). */
     fun buttonsAt(x: Float, y: Float): Set<PadButton> {
         val buttons = controls
@@ -62,61 +64,78 @@ data class PadLayout(val screen: DpBox, val controls: List<PadControl>) {
  * (`docs/design/UI_SPEC_NDS.md`, section 6.1 portrait, addendum A.3 landscape). The GBA has no X or Y, so the
  * diamond is reduced to A (right) and B (bottom), where those keys sit on a DS pad.
  *
- * Deviation: the spec's four utility tiles (screen swap, touch toggle, microphone, fast forward) mean nothing for the
- * GBA; the first tile position holds a menu button instead, because the pause menu needs a touch entry.
+ * Deviation: the spec's four utility tiles (screen swap, touch toggle, microphone, fast forward) are not built yet;
+ * the first tile position holds a menu button instead, because the pause menu needs a touch entry.
  */
 object PadLayouts {
     private const val REF_W = 411.4f // 720 px at 1.75 px per dp
     private const val REF_H = 914.3f // 1600 px
     private const val GBA_RATIO = 3f / 2f // 240 x 160
+    private const val DS_STACKED_RATIO = 2f / 3f // 256 x 384: two 4:3 screens one above the other
+    private const val DS_SIDE_RATIO = 8f / 3f // 512 x 192: two screens next to each other
+
+    /** @param topInset height of a display cutout at the top, in dp (the picture starts below it). */
+    fun gba(widthDp: Float, heightDp: Float, topInset: Float = 0f): PadLayout = build(widthDp, heightDp, topInset, ds = false)
 
     /**
-     * @param topInset height of a display cutout at the top, in dp (the picture starts below it).
+     * Same pad plus X and Y. The picture is the core's two screens: stacked when upright, side by side when sideways
+     * (the core's own arrangements, so not the 66/34 split of the MelonDS app; see UI_SPEC_NDS section 5).
      */
-    fun gba(widthDp: Float, heightDp: Float, topInset: Float = 0f): PadLayout =
-        if (widthDp > heightDp) landscape(widthDp, heightDp) else portrait(widthDp, heightDp, topInset)
+    fun nds(widthDp: Float, heightDp: Float, topInset: Float = 0f): PadLayout = build(widthDp, heightDp, topInset, ds = true)
 
-    private fun portrait(w: Float, h: Float, topInset: Float): PadLayout {
+    private fun build(w: Float, h: Float, topInset: Float, ds: Boolean): PadLayout =
+        if (w > h) landscape(w, h, ds) else portrait(w, h, topInset, ds)
+
+    private fun portrait(w: Float, h: Float, topInset: Float, ds: Boolean): PadLayout {
         fun x(pct: Float) = pct / 100f * w
         fun y(pct: Float) = pct / 100f * h
         // Percent origins are from the observed 720x1600 screenshot (UI_SPEC_NDS section 6.1).
-        val screen = DpBox(0f, topInset, w, w / GBA_RATIO)
-        return PadLayout(
-            screen,
-            listOf(
-                PadControl(PadKind.SHOULDER, DpBox(x(0f), y(72.3f), 50f, 50f), PadButton.L, "L"),
-                PadControl(PadKind.SHOULDER, DpBox(x(87.9f), y(72.3f), 50f, 50f), PadButton.R, "R"),
-                PadControl(PadKind.MENU, DpBox(x(29.2f), y(72.3f), 40f, 40f), null, "≡"),
-                PadControl(PadKind.DPAD, DpBox(x(6.4f), y(81.2f), 130f, 130f), null),
-                PadControl(PadKind.ROUND, DpBox(x(80.8f), y(84.7f), 43f, 43f), PadButton.A, "A"),
-                PadControl(PadKind.ROUND, DpBox(x(70.1f), y(89.4f), 43f, 43f), PadButton.B, "B"),
-                PadControl(PadKind.ROUND, DpBox(x(36.4f), y(92.6f), 39f, 39f), PadButton.SELECT, "SEL"),
-                PadControl(PadKind.ROUND, DpBox(x(47.9f), y(92.6f), 39f, 39f), PadButton.START, "STA"),
-            ),
+        val screen = DpBox(0f, topInset, w, if (ds) w / DS_STACKED_RATIO else w / GBA_RATIO)
+        val controls = mutableListOf(
+            PadControl(PadKind.SHOULDER, DpBox(x(0f), y(72.3f), 50f, 50f), PadButton.L, "L"),
+            PadControl(PadKind.SHOULDER, DpBox(x(87.9f), y(72.3f), 50f, 50f), PadButton.R, "R"),
+            PadControl(PadKind.MENU, DpBox(x(29.2f), y(72.3f), 40f, 40f), null, "\u2261"),
+            PadControl(PadKind.DPAD, DpBox(x(6.4f), y(81.2f), 130f, 130f), null),
+            PadControl(PadKind.ROUND, DpBox(x(80.8f), y(84.7f), 43f, 43f), PadButton.A, "A"),
+            PadControl(PadKind.ROUND, DpBox(x(70.1f), y(89.4f), 43f, 43f), PadButton.B, "B"),
+            PadControl(PadKind.ROUND, DpBox(x(36.4f), y(92.6f), 39f, 39f), PadButton.SELECT, "SEL"),
+            PadControl(PadKind.ROUND, DpBox(x(47.9f), y(92.6f), 39f, 39f), PadButton.START, "STA"),
         )
+        if (ds) {
+            controls += PadControl(PadKind.ROUND, DpBox(x(70.1f), y(79.8f), 43f, 43f), PadButton.X, "X")
+            controls += PadControl(PadKind.ROUND, DpBox(x(59.6f), y(84.7f), 43f, 43f), PadButton.Y, "Y")
+        }
+        return PadLayout(screen, controls, landscape = false)
     }
 
-    private fun landscape(w: Float, h: Float): PadLayout {
+    private fun landscape(w: Float, h: Float, ds: Boolean): PadLayout {
         // Reference is 1600x720 px = 914.3 x 411.4 dp (addendum A.3). Left items keep their dp offset from the left
         // edge, right items from the right edge, bottom items from the bottom edge.
         fun fromRight(refX: Float) = w - (REF_H - refX)
         fun fromBottom(refY: Float) = h - (REF_W - refY)
-        val pictureW = h * GBA_RATIO
-        val screen = DpBox((w - pictureW) / 2f, 0f, pictureW, h)
+        val screen = if (ds) {
+            val width = minOf(w, h * DS_SIDE_RATIO)
+            DpBox((w - width) / 2f, 0f, width, width / DS_SIDE_RATIO)
+        } else {
+            val width = h * GBA_RATIO
+            DpBox((w - width) / 2f, 0f, width, h)
+        }
         val diamondLeft = fromRight(775f)
         val diamondTop = fromBottom(272f)
-        return PadLayout(
-            screen,
-            listOf(
-                PadControl(PadKind.SHOULDER, DpBox(44f, 0f, 49f, 49f), PadButton.L, "L"),
-                PadControl(PadKind.SHOULDER, DpBox(fromRight(865f), 0f, 49f, 49f), PadButton.R, "R"),
-                PadControl(PadKind.MENU, DpBox(w / 2f - 40f, 0f, 40f, 40f), null, "≡"),
-                PadControl(PadKind.DPAD, DpBox(49f, fromBottom(277f), 130f, 130f), null),
-                PadControl(PadKind.ROUND, DpBox(diamondLeft + 138f - 43f, diamondTop + 138f / 2f - 21.5f, 43f, 43f), PadButton.A, "A"),
-                PadControl(PadKind.ROUND, DpBox(diamondLeft + 138f / 2f - 21.5f, diamondTop + 138f - 43f, 43f, 43f), PadButton.B, "B"),
-                PadControl(PadKind.ROUND, DpBox(434f - 19.5f + (w - REF_H) / 2f, fromBottom(391f) - 19.5f, 39f, 39f), PadButton.SELECT, "SEL"),
-                PadControl(PadKind.ROUND, DpBox(479f - 19.5f + (w - REF_H) / 2f, fromBottom(391f) - 19.5f, 39f, 39f), PadButton.START, "STA"),
-            ),
+        val controls = mutableListOf(
+            PadControl(PadKind.SHOULDER, DpBox(44f, 0f, 49f, 49f), PadButton.L, "L"),
+            PadControl(PadKind.SHOULDER, DpBox(fromRight(865f), 0f, 49f, 49f), PadButton.R, "R"),
+            PadControl(PadKind.MENU, DpBox(w / 2f - 40f, 0f, 40f, 40f), null, "\u2261"),
+            PadControl(PadKind.DPAD, DpBox(49f, fromBottom(277f), 130f, 130f), null),
+            PadControl(PadKind.ROUND, DpBox(diamondLeft + 138f - 43f, diamondTop + 138f / 2f - 21.5f, 43f, 43f), PadButton.A, "A"),
+            PadControl(PadKind.ROUND, DpBox(diamondLeft + 138f / 2f - 21.5f, diamondTop + 138f - 43f, 43f, 43f), PadButton.B, "B"),
+            PadControl(PadKind.ROUND, DpBox(434f - 19.5f + (w - REF_H) / 2f, fromBottom(391f) - 19.5f, 39f, 39f), PadButton.SELECT, "SEL"),
+            PadControl(PadKind.ROUND, DpBox(479f - 19.5f + (w - REF_H) / 2f, fromBottom(391f) - 19.5f, 39f, 39f), PadButton.START, "STA"),
         )
+        if (ds) {
+            controls += PadControl(PadKind.ROUND, DpBox(diamondLeft + 138f / 2f - 21.5f, diamondTop, 43f, 43f), PadButton.X, "X")
+            controls += PadControl(PadKind.ROUND, DpBox(diamondLeft, diamondTop + 138f / 2f - 21.5f, 43f, 43f), PadButton.Y, "Y")
+        }
+        return PadLayout(screen, controls, landscape = true)
     }
 }

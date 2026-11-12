@@ -60,7 +60,8 @@ Changes against the spec's section 7.1: two extra folders, `engine/` and `art/`.
 - **Folder name:** `<sanitised title> [<short-id>]`. Sanitising: replace `/ \ : * ? " < > |` and control characters with a space, collapse whitespace, trim spaces and dots at the ends, cut the title to 80 characters on a code-point boundary, and avoid Windows reserved names (`CON`, `NUL`, `COM1`...) by appending an underscore, so the folder stays copyable to a PC.
 - **`short-id`:** the first 8 hex characters of the content hash (see section 6). On a collision with an existing folder that has a different full hash, extend to 12 characters.
 - **Inside `game/`:** the original file name, unchanged (for a folder-style game, the original relative tree).
-- **Cartridge saves:** `save/<ROM base name>.sav`, the same raw format other emulators use, so a save can be taken out unchanged.
+- **Cartridge saves:** `save/<ROM base name>.sav`, the same raw format other emulators use, so a save can be taken out unchanged. For GBA the host moves the core's save RAM in and out of this file; melonDS reads and writes the file itself (its saves directory is `save/`). A save state contains the game's save RAM, so loading an old state and then leaving overwrites the file with what the state held.
+- **Console BIOS and firmware:** `<library>/.system/bios7.bin`, `bios9.bin`, `firmware.bin`, shared by all DS games and never committed. Optional; the DS core falls back to an open BIOS.
 - **States:** `state/quick.state`, `state/slot1.state` ... with a PNG thumbnail of the same base name (`quick.png`). `autostate/auto.state` plus `auto.png`. The `.state` payload is engine-defined and starts with a Pocketverse header (engine id, engine version, content hash) so an incompatible state is reported, not guessed.
 - **Cheats:** `cheats/cheats.json` is canonical; `cheats/originals/` keeps every imported file untouched.
 

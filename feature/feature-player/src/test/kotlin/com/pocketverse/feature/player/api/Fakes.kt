@@ -44,7 +44,6 @@ class FakeEngine(override val view: Any, private val loadResult: LoadResult = Lo
     override fun start() { calls += "start"; lifecycle.move(EngineState.RUNNING) }
     override fun pause() { calls += "pause"; lifecycle.move(EngineState.PAUSED) }
     override fun resume() { calls += "resume"; lifecycle.move(EngineState.RUNNING) }
-    override fun reset() { calls += "reset" }
     override fun flushSave() { calls += "flush" }
     override fun saveState(target: File): StateResult {
         calls += "save:${target.name}"
@@ -59,10 +58,14 @@ class FakeEngine(override val view: Any, private val loadResult: LoadResult = Lo
     override fun close() { calls += "close"; if (lifecycle.state != EngineState.CLOSED) lifecycle.move(EngineState.CLOSED) }
 }
 
-class FakeProvider(val engine: FakeEngine?, private val supported: Boolean = true) : EngineProvider {
+class FakeProvider(val engines: MutableList<FakeEngine>, private val supported: Boolean = true) : EngineProvider {
+    constructor(engine: FakeEngine?, supported: Boolean = true) : this(listOfNotNull(engine).toMutableList(), supported)
+
+    val engine: FakeEngine? get() = engines.firstOrNull()
+
     override fun supports(engine: EngineRef) = supported
     override fun capabilities(engine: EngineRef) = EngineCapabilities(saveStates = true, memoryCheats = true, dualScreen = false)
-    override fun create(engine: EngineRef): EngineRuntime = this.engine!!
+    override fun create(engine: EngineRef): EngineRuntime = engines.removeAt(0)
 }
 
 fun testRequest(root: File): EngineLaunchRequest {

@@ -2,6 +2,8 @@
 package com.pocketverse.engine.libretro
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.lifecycle.Lifecycle
@@ -16,12 +18,15 @@ import com.pocketverse.engine.api.api.EngineState
 import com.pocketverse.engine.api.api.ExitReason
 import com.pocketverse.engine.api.api.LoadResult
 import com.pocketverse.engine.api.api.PadButton
+import com.pocketverse.engine.api.api.ScreenLayout
 import com.pocketverse.engine.api.api.StateContainer
 import com.pocketverse.engine.api.api.StateHeader
 import com.pocketverse.engine.api.api.StateRead
 import com.pocketverse.engine.api.api.StateResult
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
+import com.swordfish.libretrodroid.LibretroDroid
+import com.swordfish.libretrodroid.Variable
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,11 +81,17 @@ internal class LibretroRuntime(
         val data = GLRetroViewData(appContext).apply {
             coreFilePath = library.absolutePath
             gameFilePath = rom.absolutePath
-            systemDirectory = File(request.paths.engine, "system").apply { mkdirs() }.absolutePath
-            savesDirectory = File(request.paths.engine, "core-saves").apply { mkdirs() }.absolutePath
-            // The battery save is ours, in save/; the core's own file would be a second copy.
-            battery = BatteryFile.of(request.paths, request.game.launch.file)
-            saveRAMState = BatteryFile.read(battery!!)
+            systemDirectory = request.paths.system.apply { mkdirs() }.absolutePath
+            if (core.ownsSaveFile) {
+                // The core manages `save/<ROM base name>.sav` itself.
+                savesDirectory = request.paths.save.apply { mkdirs() }.absolutePath
+            } else {
+                savesDirectory = File(request.paths.engine, "core-saves").apply { mkdirs() }.absolutePath
+                // The battery save is ours, in save/; the core's own file would be a second copy.
+                battery = BatteryFile.of(request.paths, request.game.launch.file)
+                saveRAMState = BatteryFile.read(battery!!)
+            }
+            variables = core.options.map { (k, v) -> Variable(k, v) }.toTypedArray()
         }
         lastFrame = File(request.paths.engine, "last-frame.png")
         header = StateHeader(request.game.engine.id, core.stateTag, request.game.hash.sha256)
@@ -92,6 +103,7 @@ internal class LibretroRuntime(
             view.getGLRetroEvents().collect {
                 if (!ready) {
                     ready = true
+                    applyLayout()
                     readyListener?.invoke()
                 }
             }
@@ -120,10 +132,6 @@ internal class LibretroRuntime(
         lifecycle.move(EngineState.RUNNING)
         registry.currentState = Lifecycle.State.RESUMED
         clock.start()
-    }
-
-    override fun reset() {
-        if (ready) activeView().reset()
     }
 
     override fun flushSave() {
@@ -178,8 +186,47 @@ internal class LibretroRuntime(
         if (ready) activeView().sendKeyEvent(if (pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, PadKeys.keyCode(button))
     }
 
-    // ponytail: the GBA has no touch screen. DS touch goes through LibretroDroid's own touch handling and arrives with the NDS core (P3-6).
-    override fun setTouch(x: Float, y: Float, pressed: Boolean) = Unit
+    // The core reads the stylus once per emulated frame. A tap that goes down and up between two frames would never be
+    // seen, so a release is held back until the stylus has been down for MIN_TOUCH_MS.
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var touchDownAt = 0L
+    private var pendingRelease: Runnable? = null
+
+    override fun setTouch(x: Float, y: Float, pressed: Boolean) {
+        if (!ready || !core.dualScreen) return
+        pendingRelease?.let { mainHandler.removeCallbacks(it) }
+        pendingRelease = null
+        if (pressed) {
+            if (touchDownAt == 0L) touchDownAt = SystemClock.elapsedRealtime()
+            // LibretroDroid wants -1..1 across the view.
+            LibretroDroid.onTouchEvent(x.coerceIn(0f, 1f) * 2f - 1f, y.coerceIn(0f, 1f) * 2f - 1f)
+        } else {
+            val wait = MIN_TOUCH_MS - (SystemClock.elapsedRealtime() - touchDownAt)
+            touchDownAt = 0L
+            if (wait <= 0) {
+                liftStylus()
+            } else {
+                pendingRelease = Runnable { liftStylus() }.also { mainHandler.postDelayed(it, wait) }
+            }
+        }
+    }
+
+    private fun liftStylus() {
+        if (ready && lifecycle.isActive) LibretroDroid.onTouchEvent(-10f, 10f) // a point far outside lifts it
+    }
+
+    private var screenLayout = ScreenLayout.STACKED
+
+    override fun setScreenLayout(layout: ScreenLayout) {
+        screenLayout = layout
+        applyLayout()
+    }
+
+    private fun applyLayout() {
+        if (!ready || !core.dualScreen || !lifecycle.isActive) return
+        val value = if (screenLayout == ScreenLayout.STACKED) MELONDS_STACKED else MELONDS_SIDE_BY_SIDE
+        retro?.updateVariables(Variable(MELONDS_LAYOUT_KEY, value))
+    }
 
     override fun stop(reason: ExitReason): EngineResult {
         clock.pause()
@@ -214,6 +261,7 @@ internal class LibretroRuntime(
     }
 
     private companion object {
+        const val MIN_TOUCH_MS = 50L
         val NOT_READY = StateResult.Failed("The game has not finished starting yet.")
     }
 
