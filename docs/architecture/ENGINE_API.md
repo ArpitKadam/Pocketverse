@@ -32,4 +32,4 @@ Hosting (LibretroDroid versus a thin host of our own) is settled by a spike on t
 
 - LibretroDroid 0.14.0 is what Lemuroid 1.17.0 uses; it is GPL-3.0 and published through JitPack as `com.github.Swordfish90:LibretroDroid`. This is compatible with our GPL-3.0-only licence.
 - Lemuroid's prebuilt cores live in a submodule (`LemuroidCores`) that has no licence, so we build mGBA (MPL-2.0) and melonDS (GPL-3.0) ourselves with the NDK. NDK 27.1.12297006 and CMake are installed on the dev machine.
-- Verify the exact JitPack artifact and its licence file when P3-2 starts; web search did not confirm them.
+- P3-2 confirmed the JitPack artifact and the GPL-3.0 licence file, built both cores and ran them on the owner's phone. Decision: LibretroDroid host plus our own core builds. Results and limits: `docs/research/PHASE3_SPIKE.md`.
