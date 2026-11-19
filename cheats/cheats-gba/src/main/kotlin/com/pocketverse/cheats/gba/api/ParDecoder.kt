@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.cheats.gba.api
 
+import com.pocketverse.cheats.core.api.DecodeIssue
 /**
  * Decodes Pro Action Replay v3 / GameShark Advance v3 codes from canonical `XXXXXXXX YYYYYYYY` lines. The layout of
  * the first word is in `docs/research/CHEAT_FORMATS.md` section 2.6; behaviour follows mGBA entry for entry, because

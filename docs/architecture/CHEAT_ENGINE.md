@@ -16,7 +16,7 @@ Scope: GameShark, Action Replay and Code Breaker codes for GBA games, Action Rep
 
 - LibretroDroid 0.14.0 exposes `GLRetroView.setCheat(index, enabled, code, ...)` and nothing for reading or writing emulated memory. So cheats reach a core only as code text through `retro_cheat_set`.
 - **mGBA** keeps its own cheat device and re-applies it every frame. It takes GameShark v1, Pro Action Replay v3, Code Breaker and raw lines, and auto-detects the family from the first 16-digit line. `retro_cheat_set` ignores `index` and `enabled`, so changing one cheat means reset and re-add of all enabled ones.
-- **libretro melonDS** (`66b5d2634c`): `retro_cheat_reset` does nothing, and `retro_cheat_set` runs the Action Replay code **once, immediately**, and returns for disabled codes. A real Action Replay re-runs every frame, so a host that calls it once only gets a one-shot write.
+- **libretro melonDS** (`66b5d2634c`) is older than upstream melonDS: D4 is a plain add, `if` ignores the offset, and `ARCode` holds 64 lines. `retro_cheat_set` does not check the length, so a longer code overruns the buffer in the core, and it copies 128 bytes from the code string for the name, so the applier must pass a buffer of at least 128 bytes. `retro_cheat_reset` does nothing, and `retro_cheat_set` runs the Action Replay code **once, immediately**, and returns for disabled codes. A real Action Replay re-runs every frame, so a host that calls it once only gets a one-shot write.
 
 ## Decisions so far
 

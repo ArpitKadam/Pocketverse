@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.cheats.gba.api
 
+import com.pocketverse.cheats.core.api.DecodeIssue
 /**
  * Decodes original GameShark codes (also Pro Action Replay v1/v2) from canonical `XXXXXXXX YYYYYYYY` lines.
  * Behaviour follows mGBA (`docs/research/CHEAT_FORMATS.md` section 2.5), because mGBA is the core that runs the codes;

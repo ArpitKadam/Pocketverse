@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.cheats.gba.api
 
+import com.pocketverse.cheats.core.api.DecodeIssue
 /**
  * The Code Breaker cipher: a 48-bit scramble that a `9xxxxxxx yyyy` line seeds. Every line after the seed line is
  * encrypted. This is a port of mGBA's `codebreaker.c` (`docs/research/CHEAT_FORMATS.md` section 2.8); the table

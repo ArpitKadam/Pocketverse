@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.cheats.gba.api
 
+import com.pocketverse.cheats.core.api.DecodeIssue
+
 /**
  * One decoded GBA cheat operation (mGBA calls them entries). Operations run in order each frame. A conditional that
  * is false skips the next [If.skip] operations, so a button code is two operations. ROM patches, the master code and
@@ -69,11 +71,6 @@ enum class Compare {
 /** Replace [width] bytes of ROM at [address]. Applied once, not counted by conditionals. */
 data class RomPatch(val width: Int, val address: UInt, val value: UInt)
 
-/**
- * A line that could not be decoded; [line] is the 0-based index into the cheat's lines. [strict] marks lines mGBA
- * would accept (and then ignore or mis-run) that this decoder refuses on purpose.
- */
-data class DecodeIssue(val line: Int, val message: String, val strict: Boolean = false)
 
 class GbaDecoded(
     val ops: List<GbaOp>,

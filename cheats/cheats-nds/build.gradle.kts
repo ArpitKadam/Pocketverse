@@ -3,3 +3,8 @@
 plugins {
     id("pocketverse.jvm-library")
 }
+
+dependencies {
+    api(project(":core:core-model"))
+    api(project(":cheats:cheats-core"))
+}
