@@ -95,7 +95,7 @@ Starting point: `docs/research/OPEN_SOURCE_ALTERNATIVES.md` (section 3: no licen
 
 | # | Task | Status |
 | --- | --- | --- |
-| P5-1 | Spike: build mkxp-z (Ruby 3.1 and its dependencies) for arm64 Android with the NDK, find what breaks, write `docs/research/PHASE5_SPIKE_MKXP.md` with a go/no-go and the porting list | done, awaiting review (not built: configure stops at SDL2_ttf PIC; conditional go, Ruby cross-build is the open risk) |
+| P5-1 | Spike: build mkxp-z (Ruby 3.1 and its dependencies) for arm64 Android with the NDK, find what breaks, write `docs/research/PHASE5_SPIKE_MKXP.md` with a go/no-go and the porting list | done, awaiting review (mkxp-z not built: configure stops at SDL2_ttf PIC; Ruby 3.1.3 cross-built and run on the phone; go, high risk) |
 | P5-2 | Spike: run Ren'Py from one shared runtime that loads an arbitrary game folder on the phone (RAPT and joiplay/renpy as reference), `docs/research/PHASE5_SPIKE_RENPY.md` | not started |
 | P5-3 | `engine-compat`: patch-list schema, path-case index, Win32/ENV shim spec | not started |
 | P5-4 | `engine-mkxp`: provider, own process, launch from the library, save folder in the game's `save/` | not started |
