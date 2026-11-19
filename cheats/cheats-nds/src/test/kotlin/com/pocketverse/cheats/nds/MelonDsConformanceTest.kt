@@ -61,6 +61,7 @@ class MelonDsConformanceTest {
         assertTrue(all.size > 400, "scenarios loaded: ${all.size}")
         val failures = ArrayList<String>()
         var withWarnings = 0
+        val coverage = java.util.TreeMap<String, Int>()
         for (s in all) {
             val decoded = ArDecoder.decode(s.lines)
             if (!decoded.ok) {
@@ -71,12 +72,14 @@ class MelonDsConformanceTest {
             val memory = FakeNds()
             s.inits.forEach { (address, bytes) -> bytes.forEachIndexed { i, b -> memory.write8(address + i.toUInt(), b.toUInt() and 0xFFu) } }
             ArExecutor.run(decoded.ops, memory)
+            decoded.ops.forEach { coverage.merge(it::class.simpleName!!, 1, Int::plus) }
             for ((address, length) in s.dumps) {
                 val got = (0 until length).joinToString("") { "%02X".format(memory.read8(address + it.toUInt()).toInt()) }
                 if (got != expected.getValue(s.name + " " + "%08X".format(address.toLong()))) failures += "${s.name}: memory differs"
             }
         }
         println("scenarios=${all.size} stoppedAtUnsupported=$withWarnings")
+        println("coverage " + coverage.toSortedMap())
         assertEquals(emptyList<String>(), failures.take(15))
         assertTrue(withWarnings in 1 until all.size)
     }

@@ -124,6 +124,7 @@ class MgbaConformanceTest {
         var compared = 0
         var rejected = 0
         var strict = 0
+        val coverage = sortedMapOf<String, java.util.SortedMap<String, Int>>()
         for (s in all.filter { it.format != "auto" }) {
             val want = expected.getValue(s.name)
             val decoded = decode(s, want.cipher)
@@ -147,6 +148,7 @@ class MgbaConformanceTest {
             val memory = FakeGba()
             s.inits.forEach { (address, bytes) -> bytes.forEachIndexed { i, b -> memory.put(address + i.toUInt(), b.toInt()) } }
             GbaExecutor.run(decoded, memory, s.button)
+            decoded.ops.forEach { coverage.getOrPut(s.format) { sortedMapOf() }.merge(it::class.simpleName!!, 1, Int::plus) }
             for ((address, length) in s.dumps) {
                 val got = (0 until length).joinToString("") { "%02X".format(memory.byte(address + it.toUInt())) }
                 if (got != want.dumps.getValue(address)) {
@@ -161,6 +163,7 @@ class MgbaConformanceTest {
             compared++
         }
         println("scenarios=${all.size} compared=$compared rejectedByBoth=$rejected strictRefusals=$strict")
+        println("coverage $coverage")
         assertEquals(emptyList<String>(), failures.take(15))
         assertTrue(compared > 150 && rejected > 20 && strict >= 2)
     }
