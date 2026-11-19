@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,9 @@ private val Dim = Color.LightGray
 private val Bad = Color(0xFFFF8A80)
 private val Warn = Color(0xFFFFD180)
 
+/** Text buttons on the dark screen: the default purple is too dim on it (seen on the device). */
+private val Link @Composable get() = ButtonDefaults.textButtonColors(contentColor = Color(0xFFD0BCFF))
+
 /** One game's cheat list: toggle, add by pasting, delete, choose the code type, see what does not decode. */
 @Composable
 fun CheatsScreen(controller: CheatsController, backend: CheatBackend, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -61,8 +65,8 @@ fun CheatsScreen(controller: CheatsController, backend: CheatBackend, onClose: (
     Column(modifier.fillMaxSize().background(Color(0xFF303030))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.cheats_title), color = Ink, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = { adding = true }, modifier = Modifier.testTag(CheatsTags.ADD)) { Text(stringResource(R.string.cheats_add)) }
-            TextButton(onClick = onClose, modifier = Modifier.testTag(CheatsTags.CLOSE)) { Text(stringResource(R.string.cheats_close)) }
+            TextButton(onClick = { adding = true }, colors = Link, modifier = Modifier.testTag(CheatsTags.ADD)) { Text(stringResource(R.string.cheats_add)) }
+            TextButton(onClick = onClose, colors = Link, modifier = Modifier.testTag(CheatsTags.CLOSE)) { Text(stringResource(R.string.cheats_close)) }
         }
         state.notes.forEach { Text(it, color = Warn, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp).testTag(CheatsTags.NOTES)) }
         if (state.rows.isEmpty()) {

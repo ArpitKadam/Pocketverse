@@ -9,7 +9,7 @@
     <string name="cheats_add_confirm">Add</string>
     <string name="cheats_add_cancel">Cancel</string>
     <string name="cheats_delete">Delete</string>
-    <string name="cheats_lines">%1$d lines</string>
+    <string name="cheats_lines">Lines: %1$d</string>
     <string name="cheats_ok">decodes</string>
     <string name="cheats_problem">cannot decode: %1$s</string>
     <string name="cheats_skipped">not running: %1$s</string>

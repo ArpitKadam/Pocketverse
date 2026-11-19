@@ -21,6 +21,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit4)
+    androidTestImplementation(project(":cheats:cheats-gba"))
+    androidTestImplementation(project(":cheats:cheats-nds"))
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

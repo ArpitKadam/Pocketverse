@@ -109,7 +109,9 @@ These are tested without an emulator:
 - `GbaCorePlannerTest` (7): raw lines rewritten as Code Breaker writes leave the same memory as the raw decoder (checked with our own executor, so it relies on the Code Breaker decoder matching mGBA, which section above checks), one family at a time, wrong-family and wrong-detection skips, ROM-range raw lines skipped, single master code, disabled and other-platform cheats ignored.
 - `NdsCorePlannerTest` (2), `SupportTest` (padding to 128, per-frame flag), `PlayerControllerTest` (codes reach the engine and a new engine), `CheatsControllerTest` (6).
 
-**Not proven:** that mGBA and melonDS, running inside the app on a phone, end up with the memory the planner intended; that the per-frame DS calls keep up; that the cheat screen looks right. The phone check is open (`TASK.md` P4-7, P4-8).
+**On the phone (moto g34, `CheatApplyTest` in `engine-libretro`, run with `connectedDebugAndroidTest`):** a synthetic GBA ROM and a synthetic DS ROM that only loop. A cheat planned by `GbaCorePlanner` / `NdsCorePlanner` writes its marker into memory on the real core (seen in the core's saved state, absent before), and after a state saved before the cheat is loaded the cheat puts the marker back by itself. Both pass. The cheat screen was also driven by hand for a GBA game: open from the pause menu, paste a raw code, type detected as raw and "decodes", toggle, saved across a restart, delete.
+
+**Not proven:** a real game's cheat doing what its name says (no known-good code was available); the DS per-frame calls' cost on a real game; the cheat screen for a DS game.
 
 ## What is not covered by an oracle
 
