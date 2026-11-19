@@ -4,7 +4,7 @@
     <application
         android:name=".PocketverseApp"
         android:allowBackup="false"
-        android:icon="@android:drawable/sym_def_app_icon"
+        android:icon="@mipmap/ic_launcher"
         android:label="Pocketverse"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
