@@ -6,4 +6,5 @@ plugins {
 
 dependencies {
     api(project(":core:core-model"))
+    implementation(project(":core:core-common"))
 }

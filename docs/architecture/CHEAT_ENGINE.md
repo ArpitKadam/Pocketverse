@@ -29,6 +29,6 @@ Scope: GameShark, Action Replay and Code Breaker codes for GBA games, Action Rep
 6. **mGBA is the oracle.** `tools/cheats/` builds mGBA for the PC and runs scenarios through its real cheat engine; our decoders and executor must reproduce its memory exactly (`MgbaConformanceTest`). Lines we refuse although mGBA accepts are marked `strict` and listed in `ParDecoder` / `GameSharkDecoder`.
 7. **Disagreements between emulators** (`CHEAT_FORMATS.md` section 8) are resolved case by case in the decoder tasks and each choice is listed in `docs/cheats/CONFORMANCE.md`.
 
-## Storage (planned, P4-6)
+## Storage and files (P4-6)
 
-`<game>/cheats/cheats.json` (canonical, version-tagged) plus an `originals/` folder with files exactly as imported.
+`<game>/cheats/cheats.json` (`{ schemaVersion, cheats[] }`, one `CheatEntry` each; a newer schema is refused and never overwritten; a damaged entry is skipped and reported) plus `originals/` with imported files untouched (name sanitised, never overwritten). Import: plain text, libretro `.cht` (RetroArch memory-search entries skipped), melonDS `.mch`, melonDS-Android XML, R4 `usrcheat.dat` (keyed by game code and the NOT-CRC32 of the ROM's first 512 bytes). Export: plain text, libretro `.cht`, `.mch`. Not done: DeSmuME `.dct`, NooDS `.cht`, EZ Flash `.cht`, encrypted `usrcheat.dat`, VBA-M binary lists.
