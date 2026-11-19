@@ -4,6 +4,7 @@
     <string name="player_menu_resume">Resume</string>
     <string name="player_menu_save">Save state</string>
     <string name="player_menu_load">Load state</string>
+    <string name="player_menu_cheats">Cheats</string>
     <string name="player_slot_title_save">Save slot</string>
     <string name="player_slot_title_load">Load slot</string>
     <string name="player_slot_quick">Quick slot</string>

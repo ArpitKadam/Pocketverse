@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketverse.feature.player.R
 
@@ -74,6 +75,8 @@ object PlayerTags {
     const val MENU_EXIT = "player_menu_exit"
     const val MENU_SAVE = "player_menu_save"
     const val MENU_LOAD = "player_menu_load"
+    const val MENU_CHEATS = "player_menu_cheats"
+    const val CHEATS = "player_cheats"
     const val SLOT_DIALOG = "player_slot_dialog"
     const val SLOT_ERROR = "player_slot_error"
     const val SLOT_CANCEL = "player_slot_cancel"
@@ -93,7 +96,13 @@ private const val PAD_OPACITY = 0.5f // the installed MelonDS default for soft-i
  * [onClose] is called once the session has ended and the host should leave the screen.
  */
 @Composable
-fun PlayerScreen(controller: PlayerController, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun PlayerScreen(
+    controller: PlayerController,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The cheat screen, supplied by the host so this module does not depend on the cheat features; null hides the menu row. */
+    cheats: (@Composable (onClose: () -> Unit) -> Unit)? = null,
+) {
     val state by controller.state.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
     LaunchedEffect(state) { if (state == PlayerUiState.Ended) close() }
@@ -113,7 +122,7 @@ fun PlayerScreen(controller: PlayerController, onClose: () -> Unit, modifier: Mo
         // A new engine (after Reset) has a new view: key the whole game layer on it.
         engine?.let { e -> key(e) { GameWithPad(controller, e) } }
         when (val s = state) {
-            PlayerUiState.Menu -> PauseMenu(controller)
+            PlayerUiState.Menu -> PauseMenu(controller, cheats)
             is PlayerUiState.Failed -> FailureDialog(s.message, onOk = { controller.finish() })
             else -> Unit
         }
@@ -235,8 +244,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.label(
 }
 
 @Composable
-private fun PauseMenu(controller: PlayerController) {
+private fun PauseMenu(controller: PlayerController, cheats: (@Composable (onClose: () -> Unit) -> Unit)?) {
     var slotMode by remember { mutableStateOf<SlotMode?>(null) }
+    var showCheats by remember { mutableStateOf(false) }
     // Structure and sizes follow the installed MelonDS pause dialog: 358 dp wide, 48 dp rows (UI_SPEC_NDS 2.12).
     Dialog(onDismissRequest = { if (slotMode == null) controller.closeMenu() }) {
         Column(Modifier.width(358.dp).background(Color(0xFF424242)).testTag(PlayerTags.MENU)) {
@@ -244,8 +254,14 @@ private fun PauseMenu(controller: PlayerController) {
             MenuRow(stringResource(R.string.player_menu_resume), PlayerTags.MENU_RESUME, controller::closeMenu)
             MenuRow(stringResource(R.string.player_menu_save), PlayerTags.MENU_SAVE) { slotMode = SlotMode.SAVE }
             MenuRow(stringResource(R.string.player_menu_load), PlayerTags.MENU_LOAD) { slotMode = SlotMode.LOAD }
+            if (cheats != null) MenuRow(stringResource(R.string.player_menu_cheats), PlayerTags.MENU_CHEATS) { showCheats = true }
             MenuRow(stringResource(R.string.player_menu_reset), PlayerTags.MENU_RESET, controller::reset)
             MenuRow(stringResource(R.string.player_menu_exit), PlayerTags.MENU_EXIT) { controller.finish() }
+        }
+    }
+    if (showCheats && cheats != null) {
+        Dialog(onDismissRequest = { showCheats = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF303030)).testTag(PlayerTags.CHEATS)) { cheats { showCheats = false } }
         }
     }
     slotMode?.let { mode ->

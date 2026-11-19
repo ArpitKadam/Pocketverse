@@ -13,6 +13,10 @@ import com.pocketverse.core.model.api.Platform
  * skipped with the decoder's reason. Warnings do not skip: the core runs everything before an opcode it stops at.
  */
 object NdsCorePlanner {
+    /** Why [cheat] cannot be decoded, in plain language; null when it decodes cleanly. */
+    fun check(cheat: CheatEntry): String? =
+        ArDecoder.decode(cheat.rawLines).issues.firstOrNull()?.let { "Line ${it.line + 1}: ${it.message}" }
+
     fun plan(cheats: List<CheatEntry>): CorePlan {
         val codes = ArrayList<CoreCode>()
         val skipped = ArrayList<CoreSkip>()
@@ -20,7 +24,7 @@ object NdsCorePlanner {
             if (!c.enabled || c.platform != Platform.NDS) continue
             val decoded = ArDecoder.decode(c.rawLines)
             if (!decoded.ok) {
-                skipped += CoreSkip(c.id, decoded.issues.first().message)
+                skipped += CoreSkip(c.id, check(c)!!)
                 continue
             }
             codes += CoreCode(c.id, c.rawLines.joinToString(" ") { line ->

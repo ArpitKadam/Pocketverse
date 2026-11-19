@@ -18,6 +18,9 @@ import com.pocketverse.engine.api.api.EngineLaunchRequest
 import com.pocketverse.engine.api.api.EngineResult
 import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.libretro.api.LibretroEngineProvider
+import com.pocketverse.cheats.core.api.CheatStore
+import com.pocketverse.feature.cheats.api.CheatsController
+import com.pocketverse.feature.cheats.api.CheatsScreen
 import com.pocketverse.feature.player.api.PlayerController
 import com.pocketverse.feature.player.api.PlayerScreen
 import java.io.File
@@ -58,13 +61,20 @@ class PlayerActivity : ComponentActivity() {
 
         val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine, system = File(gameFolder.root.parentFile, ".system"))
         val player = PlayerController(LibretroEngineProvider(this), EngineLaunchRequest(record, paths))
+        // The saved cheats are handed to the player before it starts, so they run from the first frame.
+        val backend = cheatBackendFor(record.platform)
+        val cheats = backend?.let { CheatsController(CheatStore(gameFolder.cheats), it, player::setCheatCodes).also { c -> c.load() } }
         // Load before the screen exists: the engine's view has to be created before Compose attaches it.
         player.start()
         controller = player
 
         setContent {
             MaterialTheme {
-                PlayerScreen(player, onClose = ::endSession)
+                PlayerScreen(
+                    player,
+                    onClose = ::endSession,
+                    cheats = if (cheats != null && backend != null) { onClose -> CheatsScreen(cheats, backend, onClose) } else null,
+                )
             }
         }
     }

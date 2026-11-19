@@ -41,10 +41,8 @@ object GbaCorePlanner {
         val sixteen = ArrayList<Item>()
         for (c in cheats) {
             if (!c.enabled || c.platform != Platform.GBA) continue
-            val format = if (c.format == CodeFormat.AUTO) GbaFormatDetector.detect(c.rawLines).format else c.format
-            if (format == null) { skip(c, "The code type is not recognised. Choose it by hand."); continue }
-            val problem = decode(format, c.rawLines).issues.firstOrNull()
-            if (problem != null) { skip(c, "Line ${problem.line + 1}: ${problem.message}"); continue }
+            val (format, problem) = resolve(c)
+            if (format == null || problem != null) { skip(c, problem ?: "The code type is not recognised."); continue }
             when (format) {
                 CodeFormat.GBA_RAW_VBA -> {
                     val lines = c.rawLines.map { rawToCodeBreaker(it) }
@@ -72,6 +70,16 @@ object GbaCorePlanner {
             else -> ordered += item
         }
         return CorePlan(ordered.map { CoreCode(it.cheat.id, it.lines.joinToString("+")) }, skipped)
+    }
+
+    /** Why [cheat] cannot be decoded as its chosen (or detected) type, in plain language; null when it decodes cleanly. */
+    fun check(cheat: CheatEntry): String? = resolve(cheat).second
+
+    private fun resolve(c: CheatEntry): Pair<CodeFormat?, String?> {
+        val format = if (c.format == CodeFormat.AUTO) GbaFormatDetector.detect(c.rawLines).format else c.format
+        if (format == null) return null to "The code type is not recognised. Choose it by hand."
+        val problem = decode(format, c.rawLines).issues.firstOrNull()
+        return format to problem?.let { "Line ${it.line + 1}: ${it.message}" }
     }
 
     private fun decode(format: CodeFormat, lines: List<String>): GbaDecoded = when (format) {

@@ -25,6 +25,17 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun `cheat codes set before the start reach the engine on load, later ones at once`() {
+        val e = FakeEngine(Any())
+        val c = controller(e)
+        c.setCheatCodes(listOf("A"))
+        c.start()
+        assertEquals(listOf(listOf("A")), e.cheatCodes)
+        c.setCheatCodes(listOf("A", "B"))
+        assertEquals(listOf(listOf("A"), listOf("A", "B")), e.cheatCodes)
+    }
+
+    @Test
     fun `start loads, starts and plays`() {
         val (c, e) = started()
         assertEquals(PlayerUiState.Playing, c.state.value)

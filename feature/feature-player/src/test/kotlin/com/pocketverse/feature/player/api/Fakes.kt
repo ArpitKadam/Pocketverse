@@ -35,6 +35,8 @@ class FakeEngine(override val view: Any, private val loadResult: LoadResult = Lo
     var loadStateResult: StateResult = StateResult.Done
     val calls = mutableListOf<String>()
     val buttons = mutableListOf<Pair<PadButton, Boolean>>()
+    val cheatCodes = mutableListOf<List<String>>()
+    override fun setCheatCodes(codes: List<String>) { cheatCodes += codes }
 
     override fun load(request: EngineLaunchRequest): LoadResult {
         calls += "load"

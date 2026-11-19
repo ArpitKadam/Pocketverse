@@ -60,6 +60,7 @@ class PlayerController(
     /** Play time of engines already stopped by [reset], added to the last one's in the result. */
     private var carriedMillis = 0L
 
+    private var cheatCodes: List<String> = emptyList()
     private var hostPaused = false
     private var result: EngineResult? = null
 
@@ -78,6 +79,7 @@ class PlayerController(
         e.failureListener = { message -> if (_state.value != PlayerUiState.Ended) _state.value = PlayerUiState.Failed(message) }
         when (val loaded = e.load(request)) {
             LoadResult.Loaded -> {
+                e.setCheatCodes(cheatCodes)
                 _engine.value = e
                 e.start()
                 _state.value = PlayerUiState.Playing
@@ -99,6 +101,12 @@ class PlayerController(
         autoTried = true
         if (slots.info(StateSlot.Auto).isEmpty) return
         e.loadState(slots.file(StateSlot.Auto))
+    }
+
+    /** The cheats to keep applied; kept here so a new engine after [reset] gets them too. */
+    fun setCheatCodes(codes: List<String>) {
+        cheatCodes = codes.toList()
+        engine?.setCheatCodes(cheatCodes)
     }
 
     fun saveSlot(slot: StateSlot): StateResult = engine?.saveState(slots.file(slot)) ?: StateResult.Failed("The game is not running.")

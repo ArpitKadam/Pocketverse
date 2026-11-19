@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cheats_title">Cheats</string>
+    <string name="cheats_close">Close</string>
+    <string name="cheats_add">Add</string>
+    <string name="cheats_empty">No cheats yet. Tap Add and paste codes.</string>
+    <string name="cheats_add_title">Add cheats</string>
+    <string name="cheats_add_hint">Paste codes. A name on its own line above each code is optional.</string>
+    <string name="cheats_add_confirm">Add</string>
+    <string name="cheats_add_cancel">Cancel</string>
+    <string name="cheats_delete">Delete</string>
+    <string name="cheats_lines">%1$d lines</string>
+    <string name="cheats_ok">decodes</string>
+    <string name="cheats_problem">cannot decode: %1$s</string>
+    <string name="cheats_skipped">not running: %1$s</string>
+    <string name="cheats_type">Type: %1$s</string>
+    <string name="cheats_format_auto">not recognised</string>
+    <string name="cheats_format_gba_raw">Raw (address:value)</string>
+    <string name="cheats_format_gba_gameshark_v1">GameShark (encrypted)</string>
+    <string name="cheats_format_gba_gameshark_v1_raw">GameShark (plain)</string>
+    <string name="cheats_format_gba_par_v3">Action Replay v3 (encrypted)</string>
+    <string name="cheats_format_gba_par_v3_raw">Action Replay v3 (plain)</string>
+    <string name="cheats_format_gba_codebreaker">Code Breaker</string>
+    <string name="cheats_format_nds_action_replay">Action Replay DS</string>
+</resources>
