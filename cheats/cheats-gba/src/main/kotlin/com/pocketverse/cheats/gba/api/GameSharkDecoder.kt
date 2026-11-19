@@ -123,6 +123,14 @@ internal object GbaLines {
         return Block(m.groupValues[1].toUInt(16), m.groupValues[2].toUInt(16))
     }
 
+    private val twelve = Regex("^([0-9A-Fa-f]{8}) ?([0-9A-Fa-f]{4})$")
+
+    /** `XXXXXXXX YYYY` as the 32-bit word and the 16-bit half word. */
+    fun parse12(text: String): Pair<UInt, Int>? {
+        val m = twelve.matchEntire(text.trim()) ?: return null
+        return m.groupValues[1].toUInt(16) to m.groupValues[2].toInt(16)
+    }
+
     fun ascii(word: UInt): String =
         (24 downTo 0 step 8).map { ((word shr it) and 0xFFu).toInt().toChar() }.joinToString("") {
             if (it.code in 0x20..0x7E) it.toString() else "?"

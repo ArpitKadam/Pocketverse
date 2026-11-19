@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.cheats.gba
 
+import com.pocketverse.cheats.gba.api.CodeBreakerDecoder
 import com.pocketverse.cheats.gba.api.GameSharkDecoder
 import com.pocketverse.cheats.gba.api.GbaDecoded
 import com.pocketverse.cheats.gba.api.GbaExecutor
+import com.pocketverse.cheats.gba.api.GbaFormatDetector
 import com.pocketverse.cheats.gba.api.GbaMemory
 import com.pocketverse.cheats.gba.api.ParDecoder
 import com.pocketverse.cheats.gba.api.RawDecoder
+import com.pocketverse.core.model.api.CodeFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -23,7 +26,12 @@ class MgbaConformanceTest {
         val dumps = ArrayList<Pair<UInt, Int>>()
     }
 
-    private class Expected(var added: String = "", val dumps: MutableMap<UInt, String> = HashMap())
+    private class Expected(
+        var added: String = "",
+        val dumps: MutableMap<UInt, String> = HashMap(),
+        val cipher: MutableList<String> = ArrayList(),
+        var detect: Int = 0,
+    )
 
     /** EWRAM and IWRAM with their mirrors; everything else reads as zero and ignores writes. */
     private class FakeGba : GbaMemory {
@@ -40,6 +48,7 @@ class MgbaConformanceTest {
         fun put(address: UInt, value: Int) { cell(address)?.let { (a, i) -> a[i] = value.toByte() } }
 
         override fun read(address: UInt, width: Int): UInt {
+            if (address == 0x04000130u) return 0x3FFu // KEYINPUT: no key pressed
             var v = 0u
             for (k in 0 until width) v = v or (byte(address + k.toUInt()).toUInt() shl (8 * k))
             return v
@@ -85,12 +94,19 @@ class MgbaConformanceTest {
         for (text in resource("gba-expected.txt")) {
             val parts = text.split(' ')
             val e = map.getOrPut(parts[0]) { Expected() }
-            if (parts[1] == "add") e.added = parts.getOrElse(2) { "" } else e.dumps[parts[2].toUInt(16)] = parts[3]
+            when (parts[1]) {
+                "add" -> e.added = parts.getOrElse(2) { "" }
+                "dump" -> e.dumps[parts[2].toUInt(16)] = parts[3]
+                "cipher" -> e.cipher += "${parts[2]} ${parts[3]}"
+                "detect" -> e.detect = parts[2].toInt()
+            }
         }
         return map
     }
 
-    private fun decode(s: Scenario): GbaDecoded = when (s.format) {
+    private fun decode(s: Scenario, cipherLines: List<String> = emptyList()): GbaDecoded = when (s.format) {
+        "cb" -> CodeBreakerDecoder.decode(s.lines)
+        "cbenc" -> CodeBreakerDecoder.decode(cipherLines)
         "gs1raw" -> GameSharkDecoder.decode(s.lines, encrypted = false)
         "gs1" -> GameSharkDecoder.decode(s.lines, encrypted = true)
         "par3raw" -> ParDecoder.decode(s.lines, encrypted = false)
@@ -103,14 +119,19 @@ class MgbaConformanceTest {
     fun `decoders and executor reproduce mGBA on every scenario`() {
         val expected = expected()
         val all = scenarios()
-        assertTrue(all.size > 300, "scenarios loaded: ${all.size}")
+        assertTrue(all.size > 600, "scenarios loaded: ${all.size}")
         val failures = ArrayList<String>()
         var compared = 0
         var rejected = 0
         var strict = 0
-        for (s in all) {
+        for (s in all.filter { it.format != "auto" }) {
             val want = expected.getValue(s.name)
-            val decoded = decode(s)
+            val decoded = decode(s, want.cipher)
+            if (s.format == "cbenc" && decoded.ok) {
+                // Independent of mGBA: the ciphertext must decode to what the plain lines mean.
+                val plain = CodeBreakerDecoder.decode(s.lines, encrypted = false)
+                if (plain.ops != decoded.ops) failures += "${s.name}: ciphertext decodes differently from the plain lines"
+            }
             val firstRejected = want.added.indexOf('0')
             if (firstRejected >= 0) {
                 rejected++
@@ -142,6 +163,27 @@ class MgbaConformanceTest {
         println("scenarios=${all.size} compared=$compared rejectedByBoth=$rejected strictRefusals=$strict")
         assertEquals(emptyList<String>(), failures.take(15))
         assertTrue(compared > 150 && rejected > 20 && strict >= 2)
+    }
+
+    private val versions = mapOf(1 to CodeFormat.GBA_GAMESHARK_V1, 2 to CodeFormat.GBA_GAMESHARK_V1_RAW, 3 to CodeFormat.GBA_PAR_V3, 4 to CodeFormat.GBA_PAR_V3_RAW)
+
+    @Test
+    fun `format detection on the first line picks what mGBA picks`() {
+        val expected = expected()
+        val auto = scenarios().filter { it.format == "auto" }
+        assertTrue(auto.size >= 150)
+        val wrong = auto.filter { GbaFormatDetector.detectLikeMgba(it.lines).format != versions.getValue(expected.getValue(it.name).detect) }
+        assertEquals(emptyList<String>(), wrong.map { it.name }.take(10))
+    }
+
+    @Test
+    fun `format detection over three lines finds the family the codes were written in`() {
+        val truth = mapOf("gs1raw" to CodeFormat.GBA_GAMESHARK_V1_RAW, "par3raw" to CodeFormat.GBA_PAR_V3_RAW, "gs1" to CodeFormat.GBA_GAMESHARK_V1, "par3" to CodeFormat.GBA_PAR_V3)
+        val cases = scenarios().filter { it.format == "auto" && !it.name.startsWith("auto-noise") }
+        fun rate(maxLines: Int) = cases.count { GbaFormatDetector.detect(it.lines, maxLines, proof = maxLines > 1).format == truth.getValue(it.name.split('-')[1]) }.toDouble() / cases.size
+        println("detection accuracy: first line ${rate(1)}, three lines ${rate(3)} over ${cases.size} cheats")
+        assertTrue(rate(3) >= rate(1), "summing lines must not do worse than the first line")
+        assertTrue(rate(3) > 0.85, "accuracy ${rate(3)}")
     }
 
     @Test

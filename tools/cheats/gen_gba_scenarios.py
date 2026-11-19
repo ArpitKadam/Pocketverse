@@ -144,6 +144,70 @@ def vba_lines():
     return out
 
 
+# ---- Code Breaker ---------------------------------------------------------------------------------------------
+
+def cb(a, b):
+    return "%08X %04X" % (a & 0xFFFFFFFF, b & 0xFFFF)
+
+
+def cb_item():
+    kind = rng.choices(["or", "a1", "a2", "and", "add", "if", "keys", "fill", "super", "id"],
+                       weights=[8, 12, 14, 8, 8, 18, 6, 8, 8, 2])[0]
+    if kind in ("or", "a2", "and", "add"):
+        t = {"or": 2, "a2": 8, "and": 6, "add": 0xE}[kind]
+        return [cb((t << 28) | iwram(2), value(2))]
+    if kind == "a1":
+        return [cb((3 << 28) | any_ram(1), value(2))]
+    if kind == "if":
+        t = rng.choice([7, 0xA, 0xB, 0xC, 0xF])
+        return [cb((t << 28) | iwram(2), rng.choice([0, 1, 2, 5, 0x78, 0xFF]))]
+    if kind == "keys":
+        return [cb(0xD0000020, rng.choice([0, 1, 0x3FF, 0x0F, 0x200]))]
+    if kind == "fill":
+        return [cb((4 << 28) | iwram(2), value(2)), cb((rng.randrange(0, 4) << 16) | rng.randrange(0, 5), 2 * rng.randrange(0, 4))]
+    if kind == "super":
+        n = rng.randrange(1, 8)
+        out = [cb((5 << 28) | iwram(2), n)]
+        left = n
+        while left > 0:
+            out.append(cb(rng.randrange(0, 1 << 32), rng.randrange(0, 1 << 16)))
+            left -= 3
+        return out
+    return [cb(rng.randrange(0, 1 << 16), rng.randrange(0, 16))]
+
+
+def cb_lines(first=None):
+    lines = []
+    if first:
+        lines.append(first)
+    for _ in range(rng.randrange(1, 7)):
+        lines += cb_item()
+    # Master codes (1xxxxxxx) are left out: mGBA installs a breakpoint for them and crashes without a ROM loaded.
+    return lines
+
+
+def cb_seed():
+    return cb(0x90000000 | rng.randrange(1, 1 << 28), rng.randrange(0, 1 << 16))
+
+
+# ---- format detection --------------------------------------------------------------------------------------------
+
+def detect_cases():
+    out = []
+    n = 0
+    for truth in ("gs1raw", "par3raw", "gs1", "par3"):
+        for _ in range(40):
+            lines = gs_lines() if truth.startswith("gs1") else par_lines()
+            family = {"gs1": "v1", "par3": "v3"}.get(truth)
+            if family and rng.random() < 0.5:
+                lines.insert(rng.randrange(0, len(lines) + 1), line(0xDEADFACE, rng.randrange(0, 0x10000)))
+            out += scenario("auto-%s-%03d" % (truth, n), "auto", lines, encrypt_family=family)
+            n += 1
+    for i in range(20):
+        out += scenario("auto-noise-%03d" % i, "auto", [line(rng.randrange(0, 1 << 32), rng.randrange(0, 1 << 32)) for _ in range(rng.randrange(1, 4))])
+    return out
+
+
 # ---- scenario output --------------------------------------------------------------------------------------------
 
 def memory_init():
@@ -202,6 +266,10 @@ def hand():
     out += scenario("hand-gs-button", "gs1raw", ["83100050 00000033"], button=1, init=base)
     out += scenario("hand-gs-reject-unknown", "gs1raw", ["43000050 00000001"], init=base)
     out += scenario("hand-gs-reject-slowdown", "gs1raw", ["80F00000 00000010"], init=base)
+    out += scenario("hand-cb-plain", "cb", ["83000050 1234", "33000053 00AB", "20000050 000F"], init=base)
+    out += scenario("hand-cb-enc", "cbenc", ["90000001 0000", "83000050 1234", "73000040 0005", "33000053 00AB"], init=base)
+    out += scenario("hand-cb-keys-reject", "cb", ["D0000010 0001"], init=base)
+    out += scenario("dev-cb-super-zero", "cb", ["50000050 0000"], init=base)
     out += scenario("hand-vba", "vba", ["03000050:FF", "03000052:ABCD", "03000054:DEADBEEF"], init=base)
     return out
 
@@ -222,6 +290,11 @@ def main():
         out += scenario("gs1-%03d" % i, "gs1", lines, button=rng.randrange(2), encrypt_family="v1")
     for i in range(20):
         out += scenario("vba-%03d" % i, "vba", vba_lines())
+    for i in range(40):
+        out += scenario("cb-%03d" % i, "cb", cb_lines())
+    for i in range(60):
+        out += scenario("cbenc-%03d" % i, "cbenc", cb_lines(first=cb_seed()), button=rng.randrange(2))
+    out += detect_cases()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     print("wrote", OUT, sum(1 for x in out if x.startswith("scenario ")), "scenarios")

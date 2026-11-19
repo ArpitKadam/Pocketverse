@@ -35,6 +35,8 @@ object GbaExecutor {
                 }
                 is GbaOp.IndirectWrite -> memory.write(memory.read(op.pointer, 4) + op.offset, op.width, op.value)
                 is GbaOp.Add -> memory.write(op.address, op.width, memory.read(op.address, op.width) + op.operand)
+                is GbaOp.And -> memory.write(op.address, op.width, memory.read(op.address, op.width) and op.operand)
+                is GbaOp.Or -> memory.write(op.address, op.width, memory.read(op.address, op.width) or op.operand)
                 is GbaOp.If -> {
                     condition = test(op, memory)
                     skip = op.skip
@@ -74,6 +76,7 @@ object GbaExecutor {
             Compare.ULT -> value < op.operand
             Compare.UGT -> value > op.operand
             Compare.AND -> (a and b) != 0
+            Compare.NAND -> (a and b) == 0
             Compare.NEVER -> false
         }
     }

@@ -80,7 +80,7 @@ Design and findings: `docs/architecture/CHEAT_ENGINE.md`. Format reference: `doc
 | P4-1 | Canonical cheat model (`core-model`), pasted-text parser in `cheats-core`, `CHEAT_ENGINE.md` (what the cores can do) | done, awaiting review |
 | P4-2 | `cheats-gba`: GameShark/PAR cipher (tables, reseed), GameShark v1 and raw decoders, test vectors from a reference run | done, awaiting review (vectors checked against mGBA's own cipher code compiled with gcc) |
 | P4-3 | `cheats-gba`: Pro Action Replay v3 decoder (writes, conditionals, blocks, slides), executor, mGBA conformance harness | done, awaiting review |
-| P4-4 | `cheats-gba`: Code Breaker decoder (plain and encrypted) and GBA format detection | todo |
+| P4-4 | `cheats-gba`: Code Breaker decoder (plain and encrypted) and GBA format detection | done, awaiting review |
 | P4-5 | `cheats-nds`: Action Replay DS decoder and operation list | todo |
 | P4-6 | Cheat storage in the game's `cheats/` folder and import/export (text, libretro `.cht`, `.mch`, XML, `usrcheat.dat`) | todo |
 | P4-7 | Applier: `engine-api` cheat hook, libretro implementation for GBA and NDS, device check | todo |

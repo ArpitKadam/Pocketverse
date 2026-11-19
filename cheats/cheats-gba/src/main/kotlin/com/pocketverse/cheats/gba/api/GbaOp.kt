@@ -31,6 +31,12 @@ sealed interface GbaOp {
     /** Add [operand] to the [width]-byte value at [address]. */
     data class Add(val width: Int, val address: UInt, val operand: UInt) : GbaOp
 
+    /** Bitwise AND of [operand] into the [width]-byte value at [address]. */
+    data class And(val width: Int, val address: UInt, val operand: UInt) : GbaOp
+
+    /** Bitwise OR of [operand] into the [width]-byte value at [address]. */
+    data class Or(val width: Int, val address: UInt, val operand: UInt) : GbaOp
+
     /**
      * Compare the [width]-byte value at [address] with [operand]. When false, skip the next [skip] operations. When
      * true and [elseSkip] is above zero, run the next [skip] operations and then jump over [elseSkip] more.
@@ -49,7 +55,16 @@ sealed interface GbaOp {
 }
 
 /** Comparisons as mGBA does them: values are read as 32-bit signed numbers, [ULT] and [UGT] as unsigned. */
-enum class Compare { EQ, NE, LT, GT, LE, GE, ULT, UGT, AND, NEVER }
+enum class Compare {
+    EQ, NE, LT, GT, LE, GE, ULT, UGT,
+
+    /** True when `value and operand` is not zero. */
+    AND,
+
+    /** True when `value and operand` is zero (Code Breaker key test). */
+    NAND,
+    NEVER,
+}
 
 /** Replace [width] bytes of ROM at [address]. Applied once, not counted by conditionals. */
 data class RomPatch(val width: Int, val address: UInt, val value: UInt)
