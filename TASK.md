@@ -88,3 +88,22 @@ Design and findings: `docs/architecture/CHEAT_ENGINE.md`. Format reference: `doc
 | P4-9 | `docs/cheats/CONFORMANCE.md` (format x opcode x vector x result) and limitations | done, awaiting review |
 
 Do not start P4-n+1 before "Go for P4-n+1".
+
+## Phase 5 tasks (`.exe`-style engines, CLAUDE.md sections 4 and 8.1)
+
+Starting point: `docs/research/OPEN_SOURCE_ALTERNATIVES.md` (section 3: no licensed Android port of mkxp-z exists, no documented shared Ren'Py runtime) and `docs/KNOWN_LIMITATIONS.md`. Both engines are risky, so each gets a spike before any module is built. `engine-api` and the import detectors already exist (P2-1, P3-1).
+
+| # | Task | Status |
+| --- | --- | --- |
+| P5-1 | Spike: build mkxp-z (Ruby 3.1 and its dependencies) for arm64 Android with the NDK, find what breaks, write `docs/research/PHASE5_SPIKE_MKXP.md` with a go/no-go and the porting list | done, awaiting review (not built: configure stops at SDL2_ttf PIC; conditional go, Ruby cross-build is the open risk) |
+| P5-2 | Spike: run Ren'Py from one shared runtime that loads an arbitrary game folder on the phone (RAPT and joiplay/renpy as reference), `docs/research/PHASE5_SPIKE_RENPY.md` | not started |
+| P5-3 | `engine-compat`: patch-list schema, path-case index, Win32/ENV shim spec | not started |
+| P5-4 | `engine-mkxp`: provider, own process, launch from the library, save folder in the game's `save/` | not started |
+| P5-5 | `engine-renpy`: provider, own process, launch from the library, saves in `save/` | not started |
+| P5-6 | Player integration for script games: touch and key overlay (JoiPlay-style), pause menu, autostate where the engine allows | not started |
+| P5-7 | `cheats-script`: trigger protocol and the RGSS pack (switches, variables, party, items, gold; set once and freeze) | not started |
+| P5-8 | `cheats-script`: Ren'Py pack (variables, console, developer hooks) | not started |
+| P5-9 | `feature-cheats` for script games, conformance notes and limitations | not started |
+| P5-10 | RPG Maker MV/MZ (WebView wrapper): decide, then build or defer | not started |
+
+Do not start P5-n+1 before "Go for P5-n+1".
