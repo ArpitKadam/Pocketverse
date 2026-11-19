@@ -1,7 +1,7 @@
 # TASK.md — Pocketverse backlog
 
 Mode: gated. One task at a time; next starts on "Go for Task n".
-Phase: 2 (import pipeline and format detection). Phases 0 and 1 closed. Decision log: app licence = GPLv3 open source. No EXPLANATION.md (owner request).
+Phase: 4 (cheat engine). Phases 0 to 3 done. Decision log: app licence = GPLv3 open source. No EXPLANATION.md (owner request).
 
 | # | Task | Status |
 | --- | --- | --- |
@@ -70,3 +70,21 @@ Do not start P2-n+1 before "Go for P2-n+1".
 | P3-6 | NDS: dual-screen layouts, touch, BIOS handling (open-source replacement first) | done, awaiting review (real-BIOS check pending the owner's files) |
 
 Do not start P3-n+1 before "Go for P3-n+1".
+
+## Phase 4 tasks (cheat engine for GBA and NDS, CLAUDE.md section 8)
+
+Design and findings: `docs/architecture/CHEAT_ENGINE.md`. Format reference: `docs/research/CHEAT_FORMATS.md`.
+
+| # | Task | Status |
+| --- | --- | --- |
+| P4-1 | Canonical cheat model (`core-model`), pasted-text parser in `cheats-core`, `CHEAT_ENGINE.md` (what the cores can do) | done, awaiting review |
+| P4-2 | `cheats-gba`: GameShark/PAR cipher (tables, reseed), GameShark v1 and raw decoders, test vectors from a reference run | todo |
+| P4-3 | `cheats-gba`: Pro Action Replay v3 decoder (writes, conditionals, blocks, slides) | todo |
+| P4-4 | `cheats-gba`: Code Breaker decoder (plain and encrypted) and GBA format detection | todo |
+| P4-5 | `cheats-nds`: Action Replay DS decoder and operation list | todo |
+| P4-6 | Cheat storage in the game's `cheats/` folder and import/export (text, libretro `.cht`, `.mch`, XML, `usrcheat.dat`) | todo |
+| P4-7 | Applier: `engine-api` cheat hook, libretro implementation for GBA and NDS, device check | todo |
+| P4-8 | `feature-cheats` UI (list, add and paste, toggle, folders, format indicator, decode errors) wired into the player menu | todo |
+| P4-9 | `docs/cheats/CONFORMANCE.md` (format x opcode x vector x result) and limitations | todo |
+
+Do not start P4-n+1 before "Go for P4-n+1".

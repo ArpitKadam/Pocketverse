@@ -1,0 +1,31 @@
+# Cheat engine design (Phase 4)
+
+Scope: GameShark, Action Replay and Code Breaker codes for GBA games, Action Replay codes for NDS games. Script games (`.exe`-style) get engine-native cheats in Phase 5 (`cheats-script`) and are not covered here. Format details and sources: `docs/research/CHEAT_FORMATS.md`.
+
+## Layers
+
+| Layer | Module | Holds |
+| --- | --- | --- |
+| Model | `core-model` | `CheatEntry`, `CodeFormat`, `CheatOrigin`, `GameKey`. `rawLines` is the source of truth; nothing decoded is stored. |
+| Text | `cheats-core` | `CheatText`: pasted text to named cheats of canonical code lines; shape checks per platform. Later: storage and file import/export. |
+| Decoders | `cheats-gba`, `cheats-nds` | Canonical lines to a typed operation list (or a plain-language decode error). Pure Kotlin, unit-tested against vectors. |
+| Applier | `engine-api` hook + `engine-libretro` | Gets cheats into the running core. |
+| UI | `feature-cheats` | One screen per game. |
+
+## What the cores give us (checked, P4-1)
+
+- LibretroDroid 0.14.0 exposes `GLRetroView.setCheat(index, enabled, code, ...)` and nothing for reading or writing emulated memory. So cheats reach a core only as code text through `retro_cheat_set`.
+- **mGBA** keeps its own cheat device and re-applies it every frame. It takes GameShark v1, Pro Action Replay v3, Code Breaker and raw lines, and auto-detects the family from the first 16-digit line. `retro_cheat_set` ignores `index` and `enabled`, so changing one cheat means reset and re-add of all enabled ones.
+- **libretro melonDS** (`66b5d2634c`): `retro_cheat_reset` does nothing, and `retro_cheat_set` runs the Action Replay code **once, immediately**, and returns for disabled codes. A real Action Replay re-runs every frame, so a host that calls it once only gets a one-shot write.
+
+## Decisions so far
+
+1. **Decode in our own modules, apply through the core.** The decoders exist for validation, display, and the conformance matrix (CLAUDE.md 8.1). The core still runs the code, because there is no memory API.
+2. **GBA family is never guessed at apply time.** mGBA's auto-detect scores the first line only. The stored `CodeFormat` (set by detection plus user override) decides; the applier hands the core lines it will classify the same way, or the decoder re-emits plain-text equivalents (raw lines) when the family is ambiguous. Which of the two is needed is settled when the applier is built (P4-7).
+3. **NDS needs a per-frame call.** Open question for P4-7: call `setCheat` for each enabled cheat from the host on a timer (about once per frame), measured on the device; fallback is a small patch to the melonDS core (reset, keep enabled codes, run them at VBlank) in `tools/patches/`. Not decided; needs a measurement.
+4. **Master codes and hooks are recorded, not emulated** for GBA. Cheats are applied once per frame. Games that rely on the hook go in `docs/KNOWN_LIMITATIONS.md` when the first one is found.
+5. **Disagreements between emulators** (`CHEAT_FORMATS.md` section 8) are resolved case by case in the decoder tasks and each choice is listed in `docs/cheats/CONFORMANCE.md`.
+
+## Storage (planned, P4-6)
+
+`<game>/cheats/cheats.json` (canonical, version-tagged) plus an `originals/` folder with files exactly as imported.
