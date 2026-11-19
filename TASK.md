@@ -67,7 +67,7 @@ Do not start P2-n+1 before "Go for P2-n+1".
 | P3-3 | `engine-libretro`: provider and runtime (load, run, pause, input, audio, SRAM save) for GBA | done, awaiting review |
 | P3-4 | `feature-player`: in-game screen, on-screen pad (MelonDS placement), pause menu, wired from the library | done, awaiting review |
 | P3-5 | Save states, state slots UI and autostate (resume, crash recovery) | done, awaiting review |
-| P3-6 | NDS: dual-screen layouts, touch, BIOS handling (open-source replacement first) | done, awaiting review (real-BIOS check pending the owner's files) |
+| P3-6 | NDS: dual-screen layouts, touch, BIOS handling (open-source replacement first) | done, awaiting review (real-BIOS check done 2026-11-19: with the owner's dumps the communication error is gone) |
 
 Do not start P3-n+1 before "Go for P3-n+1".
 
