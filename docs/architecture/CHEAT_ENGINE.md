@@ -25,7 +25,8 @@ Scope: GameShark, Action Replay and Code Breaker codes for GBA games, Action Rep
 3. **NDS needs a per-frame call.** Open question for P4-7: call `setCheat` for each enabled cheat from the host on a timer (about once per frame), measured on the device; fallback is a small patch to the melonDS core (reset, keep enabled codes, run them at VBlank) in `tools/patches/`. Not decided; needs a measurement.
 4. **Master codes and hooks are recorded, not emulated** for GBA. Cheats are applied once per frame. Games that rely on the hook go in `docs/KNOWN_LIMITATIONS.md` when the first one is found.
 5. **Decoders follow mGBA** (the core that runs GBA codes), so what we show matches what happens. Where mGBA is undefined or swallows lines (group write counts 0 and 1, selectors above 3, ID lines) the decoder is stricter or skips, and says so in its comment.
-6. **Disagreements between emulators** (`CHEAT_FORMATS.md` section 8) are resolved case by case in the decoder tasks and each choice is listed in `docs/cheats/CONFORMANCE.md`.
+6. **mGBA is the oracle.** `tools/cheats/` builds mGBA for the PC and runs scenarios through its real cheat engine; our decoders and executor must reproduce its memory exactly (`MgbaConformanceTest`). Lines we refuse although mGBA accepts are marked `strict` and listed in `ParDecoder` / `GameSharkDecoder`.
+7. **Disagreements between emulators** (`CHEAT_FORMATS.md` section 8) are resolved case by case in the decoder tasks and each choice is listed in `docs/cheats/CONFORMANCE.md`.
 
 ## Storage (planned, P4-6)
 

@@ -98,4 +98,5 @@ def main():
     print("reseed(0) v1", ["%08X" % x for x in reseed([0, 0, 0, 0], 0, *v1)], "v3", ["%08X" % x for x in reseed([0, 0, 0, 0], 0, *v3)])
 
 
-main()
+if __name__ == "__main__":
+    main()

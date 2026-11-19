@@ -8,6 +8,7 @@ import com.pocketverse.cheats.gba.api.GameSharkCipher
 import com.pocketverse.cheats.gba.api.GameSharkDecoder
 import com.pocketverse.cheats.gba.api.GbaOp
 import com.pocketverse.cheats.gba.api.RawDecoder
+import com.pocketverse.cheats.gba.api.RomPatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -61,7 +62,7 @@ class GameSharkDecoderTest {
 
     @Test
     fun `rom patch address is doubled into the ROM region`() {
-        assertEquals(listOf(GbaOp.RomPatch(2, 0x08000200u, 0x1234u)), plain("60000100 00001234").ops)
+        assertEquals(listOf(RomPatch(2, 0x08000200u, 0x1234u)), plain("60000100 00001234").romPatches)
     }
 
     @Test
@@ -77,25 +78,26 @@ class GameSharkDecoderTest {
     fun `conditionals map the selector to a comparison and skip one op`() {
         val r = plain("D3001234 00000005", "D3001234 00100005", "D3001234 00200005", "D3001234 00300005")
         assertEquals(listOf(Compare.EQ, Compare.NE, Compare.LE, Compare.GE), r.ops.map { (it as GbaOp.If).compare })
-        assertEquals(GbaOp.If(Compare.EQ, 0x03001234u, 5u, 1), r.ops[0])
+        assertEquals(GbaOp.If(Compare.EQ, 2, 0x03001234u, 5u, 1), r.ops[0])
         assertFalse(plain("D3001234 00400005").ok)
     }
 
     @Test
     fun `range conditional skips the stated number of ops and tests equality at the second word address`() {
-        assertEquals(listOf(GbaOp.If(Compare.EQ, 0x03001234u, 0x0007u, 3)), plain("E0030007 03001234").ops)
+        assertEquals(listOf(GbaOp.If(Compare.EQ, 2, 0x03001234u, 0x0007u, 3)), plain("E0030007 03001234").ops)
     }
 
     @Test
     fun `master code becomes a hook and a second one is rejected`() {
-        assertEquals(listOf(GbaOp.Hook(0x08123456u)), plain("F0123456 00000000").ops)
+        assertEquals(0x08123456u, plain("F0123456 00000000").hook)
         assertFalse(plain("F0123456 00000000", "F0123458 00000000").ok)
     }
 
     @Test
     fun `id line is recorded and does nothing`() {
         val r = plain("42503245 001DC0DE")
-        assertEquals(listOf(GbaOp.IdCode("BP2E")), r.ops)
+        assertEquals("BP2E", r.gameCode)
+        assertTrue(r.ops.isEmpty())
     }
 
     @Test
@@ -142,11 +144,11 @@ class GameSharkDecoderTest {
                 GbaOp.Write(1, 0x03001234u, 0xFFu),
                 GbaOp.Write(2, 0x03001236u, 0xABCDu),
                 GbaOp.Write(4, 0x03001238u, 0xDEADBEEFu),
-                GbaOp.RomPatch(2, 0x08000200u, 0x1234u),
                 GbaOp.Write(1, 0x0E000000u, 0x01u),
             ),
             r.ops,
         )
+        assertEquals(listOf(RomPatch(2, 0x08000200u, 0x1234u)), r.romPatches)
         assertFalse(RawDecoder.decode(listOf("03001234:FFF")).ok)
     }
 }
