@@ -24,7 +24,7 @@ Pocketverse/
 │   ├── engine-mkxp/            Android port of mkxp-z + Ruby shim pack (our own)
 │   ├── engine-renpy/           Ren'Py runtime host (Android packaging approach from the official RAPT)
 │   ├── engine-rpgmv/           MV/MZ WebView host (if chosen)
-│   └── engine-compat/          NEW: shared compatibility data for script engines (patch list schema, path-case index, Win32/ENV shim spec)
+│   └── engine-compat/          NEW: shared compatibility data for script engines (patch list schema, Windows environment shim; no path-case index, see COMPAT.md)
 ├── cheats/
 │   ├── cheats-core/            canonical model, storage, import/export (text, .cht, XML)
 │   ├── cheats-gba/             decoders for raw, GameShark, GSA v3, Action Replay, Code Breaker
