@@ -26,6 +26,7 @@ No emulator core, engine or game component is vendored yet. Entries are added wh
 
 Candidate components under evaluation are in `docs/research/OPEN_SOURCE_ALTERNATIVES.md` and `COMPATIBILITY_MATRIX.md`.
 | LibretroDroid | 0.14.0 | GPL-3.0 (GitHub licence file) | https://github.com/Swordfish90/LibretroDroid | linked into the app as an AAR from JitPack (`engine-libretro`); also used by the spike in `tools/spike-libretro` | P3-2, P3-3 |
+| mGBA GameShark / PAR cipher tables (data only) | `662dada8b7` | MPL-2.0 | https://github.com/mgba-emu/mgba (`src/gba/cheats/gameshark.c`, `parv3.c`) | 2 x 2 tables of 256 bytes copied into `cheats/cheats-gba/src/main/resources/.../gameshark-tables.txt`, which keeps the MPL notice (file-level licence); read at run time | P4-2 |
 | mGBA libretro core | `662dada8b7` | MPL-2.0 | https://github.com/mgba-emu/mgba | our own NDK build (`tools/build-cores.sh`), packaged as `libmgba_libretro.so`, loaded by file path (dynamic); unmodified | P3-2, P3-3 |
 | melonDS libretro core | `66b5d2634c` | GPL-3.0 | https://github.com/libretro/melonDS | our own NDK build (`tools/build-cores.sh`), packaged as `libmelonds_libretro.so`, loaded by file path (dynamic); one patch (`tools/patches/`) | P3-2, P3-6 |
 | FreeBIOS (Drastic BIOS replacement, inside the melonDS libretro repo) | `66b5d2634c` | BSD-2-Clause (per its readme) | https://github.com/libretro/melonDS (`freebios/`) | built into the melonDS core; used when no BIOS files are in `<library>/.system` | P3-2, P3-6 |
