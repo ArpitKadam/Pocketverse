@@ -111,7 +111,7 @@ These are tested without an emulator:
 
 **On the phone (moto g34, `CheatApplyTest` in `engine-libretro`, run with `connectedDebugAndroidTest`):** a synthetic GBA ROM and a synthetic DS ROM that only loop. A cheat planned by `GbaCorePlanner` / `NdsCorePlanner` writes its marker into memory on the real core (seen in the core's saved state, absent before), and after a state saved before the cheat is loaded the cheat puts the marker back by itself. Both pass. The cheat screen was also driven by hand for a GBA game: open from the pause menu, paste a raw code, type detected as raw and "decodes", toggle, saved across a restart, delete.
 
-**Not proven:** a real game's cheat doing what its name says (no known-good code was available); the DS per-frame calls' cost on a real game; the cheat screen for a DS game.
+**Not proven:** a real game's cheat doing what its name says (no known-good code was available); the DS per-frame cost with many or long cheats and in heavy scenes. With one 1-line cheat on a real DS game (Sacred Gold, at its "communication error" screen) the emulator used 52 to 58 % of one core, against 52 to 57 % without it (4 samples of 2 s each: within noise). The DS cheat screen was driven by hand: paste, type shown as Action Replay DS, toggle, delete.
 
 ## What is not covered by an oracle
 
