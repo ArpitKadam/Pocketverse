@@ -83,7 +83,7 @@ Design and findings: `docs/architecture/CHEAT_ENGINE.md`. Format reference: `doc
 | P4-4 | `cheats-gba`: Code Breaker decoder (plain and encrypted) and GBA format detection | done, awaiting review |
 | P4-5 | `cheats-nds`: Action Replay DS decoder and operation list | done, awaiting review |
 | P4-6 | Cheat storage in the game's `cheats/` folder and import/export (text, libretro `.cht`, `.mch`, XML, `usrcheat.dat`) | done, awaiting review (DS database formats checked against hand-built files only) |
-| P4-7 | Applier: `engine-api` cheat hook, libretro implementation for GBA and NDS, device check | todo |
+| P4-7 | Applier: `engine-api` cheat hook, libretro implementation for GBA and NDS, device check | done except the device check (needs the phone), awaiting review |
 | P4-8 | `feature-cheats` UI (list, add and paste, toggle, folders, format indicator, decode errors) wired into the player menu | todo |
 | P4-9 | `docs/cheats/CONFORMANCE.md` (format x opcode x vector x result) and limitations | todo |
 

@@ -104,7 +104,10 @@ internal class LibretroRuntime(
                 if (!ready) {
                     ready = true
                     applyLayout()
+                    applyCheats()
                     readyListener?.invoke()
+                } else if (core.cheatsEveryFrame) {
+                    applyCheats()
                 }
             }
         }
@@ -213,6 +216,25 @@ internal class LibretroRuntime(
 
     private fun liftStylus() {
         if (ready && lifecycle.isActive) LibretroDroid.onTouchEvent(-10f, 10f) // a point far outside lifts it
+    }
+
+    // Cheats are the planner's strings. A core that keeps cheats (mGBA) gets a reset and all of them on every change;
+    // one that only runs a cheat when it is set (melonDS) gets all of them again on every frame the view draws.
+    @Volatile
+    private var cheatCodes: List<String> = emptyList()
+    private val cheatLock = Any()
+
+    override fun setCheatCodes(codes: List<String>) {
+        cheatCodes = codes.toList()
+        if (ready && !core.cheatsEveryFrame) scope.launch { applyCheats() }
+    }
+
+    private fun applyCheats() {
+        if (failed || !lifecycle.isActive) return
+        synchronized(cheatLock) {
+            if (!core.cheatsEveryFrame) LibretroDroid.resetCheat()
+            cheatCodes.forEachIndexed { i, code -> LibretroDroid.setCheat(i, true, core.cheatString(code)) }
+        }
     }
 
     private var screenLayout = ScreenLayout.STACKED

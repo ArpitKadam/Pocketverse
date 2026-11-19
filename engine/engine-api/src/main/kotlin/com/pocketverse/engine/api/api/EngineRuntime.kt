@@ -138,6 +138,14 @@ interface EngineRuntime : AutoCloseable {
      */
     fun setTouch(x: Float, y: Float, pressed: Boolean)
 
+    /**
+     * Replaces the cheats the engine keeps applied with [codes], one string per cheat in the form the core reads
+     * (`GbaCorePlanner` and `NdsCorePlanner` write them); an empty list clears them. Ignored unless
+     * [EngineCapabilities.memoryCheats]. May be called at any time, also before the game is ready: the codes are
+     * kept and applied once it is.
+     */
+    fun setCheatCodes(codes: List<String>) = Unit
+
     /** Arranges the two screens of a dual-screen game ([EngineCapabilities.dualScreen]). May be called at any time. */
     fun setScreenLayout(layout: ScreenLayout) = Unit
 

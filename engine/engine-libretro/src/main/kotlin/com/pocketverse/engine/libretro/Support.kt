@@ -26,7 +26,17 @@ internal data class LibretroCore(
      * save RAM in and out (`BatteryFile`).
      */
     val ownsSaveFile: Boolean = false,
+    /**
+     * True when the core runs a cheat once, when it is set, instead of keeping it (melonDS): the host sets every
+     * cheat again on each frame. False when the core keeps and re-runs cheats itself (mGBA).
+     */
+    val cheatsEveryFrame: Boolean = false,
+    /** Characters the core reads from a cheat string whatever its length (melonDS copies 128 bytes for a name). */
+    val cheatMinLength: Int = 0,
 ) {
+    /** [code] as the core wants to be handed it: padded with spaces where the core reads past the end. */
+    fun cheatString(code: String): String = code.padEnd(cheatMinLength)
+
     /** File name Android extracts into the native library directory. */
     val fileName: String get() = "lib$libName.so"
 
@@ -35,6 +45,7 @@ internal data class LibretroCore(
             LibretroCore("libretro-mgba", "mgba_libretro", stateTag = "mgba-662dada", dualScreen = false),
             LibretroCore(
                 "libretro-melonds", "melonds_libretro", stateTag = "melonds-66b5d26", dualScreen = true, ownsSaveFile = true,
+                cheatsEveryFrame = true, cheatMinLength = 128,
                 options = mapOf(
                     // The default "Mouse" moves a cursor; a phone screen needs the stylus to land where the finger does.
                     "melonds_touch_mode" to "Touch",

@@ -22,6 +22,18 @@ class SupportTest {
     private fun paths(root: File = tmp.root) = GamePaths(File(root, "game"), File(root, "save"), File(root, "state"), File(root, "autostate"), File(root, "cheats"), File(root, "engine"))
 
     @Test
+    fun `melonds cheat strings are padded to the 128 bytes the core copies, mgba strings are not`() {
+        val ds = LibretroCore.forEngine("libretro-melonds")!!
+        val gba = LibretroCore.forEngine("libretro-mgba")!!
+        assertEquals(128, ds.cheatString("02001234 000003E7").length)
+        assertEquals("02001234 000003E7", ds.cheatString("02001234 000003E7").trim())
+        assertEquals(300, ds.cheatString("A".repeat(300)).length)
+        assertEquals("03001234 000000FF", gba.cheatString("03001234 000000FF"))
+        assertTrue(ds.cheatsEveryFrame)
+        assertFalse(gba.cheatsEveryFrame)
+    }
+
+    @Test
     fun `every pad button maps to a distinct android key`() {
         val codes = PadButton.entries.map { PadKeys.keyCode(it) }
         assertEquals(PadButton.entries.size, codes.toSet().size)
