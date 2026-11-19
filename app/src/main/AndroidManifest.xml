@@ -20,6 +20,14 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"
             android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <!-- mkxp-z (RPG Maker XP/VX/VX Ace) runs in its own process: Ruby and SDL stay out of the main one. -->
+        <activity
+            android:name="com.pocketverse.engine.mkxp.api.MkxpActivity"
+            android:exported="false"
+            android:process=":mkxp"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
     </application>
 
 </manifest>

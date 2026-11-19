@@ -1,6 +1,6 @@
 # Third-party components
 
-No emulator core, engine or game component is vendored yet. Entries are added when a dependency enters the build; transitive AndroidX and Kotlin libraries follow the licences of the entries below (all Apache-2.0).
+Emulator cores and engines are listed below as they enter the build. Entries are added when a dependency enters the build; transitive AndroidX and Kotlin libraries follow the licences of the entries below (all Apache-2.0).
 
 | Name | Version / commit | Licence (SPDX) | Source URL | Linking | Added in |
 | --- | --- | --- | --- | --- | --- |
@@ -30,3 +30,7 @@ Candidate components under evaluation are in `docs/research/OPEN_SOURCE_ALTERNAT
 | mGBA libretro core | `662dada8b7` | MPL-2.0 | https://github.com/mgba-emu/mgba | our own NDK build (`tools/build-cores.sh`), packaged as `libmgba_libretro.so`, loaded by file path (dynamic); unmodified | P3-2, P3-3 |
 | melonDS libretro core | `66b5d2634c` | GPL-3.0 | https://github.com/libretro/melonDS | our own NDK build (`tools/build-cores.sh`), packaged as `libmelonds_libretro.so`, loaded by file path (dynamic); one patch (`tools/patches/`) | P3-2, P3-6 |
 | FreeBIOS (Drastic BIOS replacement, inside the melonDS libretro repo) | `66b5d2634c` | BSD-2-Clause (per its readme) | https://github.com/libretro/melonDS (`freebios/`) | built into the melonDS core; used when no BIOS files are in `<library>/.system` | P3-2, P3-6 |
+| mkxp-z | `f02d586624` | GPL-2.0-or-later (README and headers; binaries with OpenSSL are effectively GPLv3) | https://github.com/mkxp-z/mkxp-z | our own NDK build (`tools/mkxp-android/build.sh`, six edits listed in `docs/architecture/MKXP_HOST.md`), packaged as `libmain.so`, loaded by SDL's activity in its own process | P5-4 |
+| mkxp-z's vendored dependencies (SDL 2.28.1, Ruby 3.1.3, OpenAL Soft 1.24.3, PhysFS, FluidSynth, FreeType, SDL_image with libjxl, SDL_ttf, SDL_sound, libvorbis, libogg, pixman, zlib, libiconv, uchardet and others) | as pinned by mkxp-z's `subprojects/*.wrap` | not individually checked here (SDL and PhysFS are zlib; OpenAL Soft and FluidSynth are LGPL; Ruby is Ruby/BSD-2-Clause) | the wrap files in https://github.com/mkxp-z/mkxp-z `subprojects/` | statically linked into `libmain.so` | P5-4 |
+| SDL Android Java glue (`org/libsdl/app/*.java`) | 2.28.1 (the copy in mkxp-z's SDL) | Zlib | https://github.com/libsdl-org/SDL | copied into `engine/engine-mkxp/src/sdl/java` by the build script, not committed, excluded from `checkSpdx`; one line patched (HID manager off) | P5-4 |
+| mkxp-z preload scripts (`ruby_classic_wrap.rb`, `mkxp_wrap.rb`, `win32_wrap.rb`) | `f02d586624` | CC0-1.0 (headers) | https://github.com/mkxp-z/mkxp-z `scripts/preload/` | committed unchanged under `engine/engine-mkxp/src/main/assets/mkxp/scripts/preload/`, copied out at launch | P5-4 |

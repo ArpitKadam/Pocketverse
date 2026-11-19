@@ -50,6 +50,16 @@ What this proves: Ruby 3.1.3 with mkxp-z's patch set cross-builds for Android ar
 
 What it does not prove: `psych` (YAML) and `fiddle` were left out (they need libyaml and libffi; mkxp-z vendors both, untested here); `openssl` was left out; no mkxp-z code ran on top of this Ruby; no RGSS script, no Pokémon Essentials code; speed was not measured (the 200,000-element loop finished without a visible delay, nothing more is claimed).
 
+## Part 3 (P5-4): mkxp-z itself built and ran on the phone
+
+After Part 2, the rest of the Android port turned out to be six edits, not a rewrite; they are listed in `docs/architecture/MKXP_HOST.md` and applied by `tools/mkxp-android/build.sh`. Results:
+
+- `meson setup` now configures the whole dependency graph for `aarch64-linux-android26` (the earlier stop at SDL2_ttf came from SDL_ttf's Android-only CMake branch).
+- `ninja` builds 2010 steps with 0 failures and links `mkxp-z.aarch64`, an AArch64 ELF that exports `SDL_main`, `JNI_OnLoad` and SDL's `Java_org_libsdl_app_*` entry points and needs only system libraries. It is 134 MB with symbols, 39.6 MB stripped.
+- The stripped library, hosted by an `SDLActivity` subclass in its own process, ran a synthetic RGSS1 game on the moto g34: the game's Ruby, a `Bitmap` and `Sprite` drawn through OpenGL ES 3.2, the OpenAL OpenSL ES backend initialised, and the preload scripts and `ENV` prelude took effect. Details and limits: `MKXP_HOST.md`.
+
+This removes the main risk of the earlier verdict (that the build might not be possible). Still open: a real game, saves going to `save/`, the patch hook, controls.
+
 ## Reference forks
 
 The Android mkxp-z forks listed in `OPEN_SOURCE_ALTERNATIVES.md` carry no licence (all rights reserved), and `joiplay/android-mkxp` declares none, so no code may be taken from them. They were not re-read for this spike. They are evidence that an Android port is possible (several claim "almost works"), not a source to copy from.

@@ -11,3 +11,7 @@ captures/
 
 # libretro cores built by tools/build-cores.sh
 engine/engine-libretro/src/main/jniLibs/
+
+# mkxp-z native library and SDL's Android Java glue, produced by tools/mkxp-android/build.sh
+engine/engine-mkxp/src/main/jniLibs/
+engine/engine-mkxp/src/sdl/

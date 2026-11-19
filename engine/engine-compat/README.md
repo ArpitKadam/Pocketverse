@@ -5,7 +5,7 @@ Shared compatibility data for script engines (`engine-mkxp`, `engine-renpy`): a 
 - **Type:** pure Kotlin/JVM library.
 - **Package:** `com.pocketverse.engine.compat`. The module's public API lives in `com.pocketverse.engine.compat.api`; everything else is `internal`.
 - **May depend on:** core-model, core-common. Enforced by `./gradlew checkModuleBoundaries`.
-- **Status:** P5-3 done. Nothing consumes it yet; the engine hosts do in P5-4 and P5-5.
+- **Status:** P5-3 done. `engine-mkxp` uses `WindowsShim` and writes the per-game patch JSON (P5-4); no engine-side reader for the patches exists yet; `engine-renpy` comes in P5-5.
 
 ## API
 

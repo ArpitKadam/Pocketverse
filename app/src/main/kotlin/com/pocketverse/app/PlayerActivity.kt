@@ -18,6 +18,7 @@ import com.pocketverse.engine.api.api.EngineLaunchRequest
 import com.pocketverse.engine.api.api.EngineResult
 import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.libretro.api.LibretroEngineProvider
+import com.pocketverse.engine.mkxp.api.MkxpLauncher
 import com.pocketverse.cheats.core.api.CheatStore
 import com.pocketverse.feature.cheats.api.CheatsController
 import com.pocketverse.feature.cheats.api.CheatsScreen
@@ -48,6 +49,14 @@ class PlayerActivity : ComponentActivity() {
             gameFolder.readMeta()
         } catch (e: Exception) {
             Log.w(TAG, "cannot read ${gameFolder.name}", e)
+            finish()
+            return
+        }
+
+        if (record.engine.id == "mkxp-z") {
+            // RPG Maker games run in their own activity and process, not inside this screen.
+            val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine)
+            startActivity(MkxpLauncher.intent(this, record, paths))
             finish()
             return
         }
