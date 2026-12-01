@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The official Ren'Py Android glue is third-party code copied in by tools/renpy-android/harvest.py; it is not linted. -->
+<lint>
+    <issue id="all">
+        <ignore path="src/renpy/**" />
+    </issue>
+</lint>

@@ -13,8 +13,8 @@ library row tapped
    -> mkxp-z chdirs to SRCDIR, reads mkxp.json, runs the preload scripts, then the game's Scripts.rxdata
 ```
 
-- `libmain.so` (39.6 MB stripped, arm64 only) is built by `tools/mkxp-android/build.sh` and is **not committed** (gitignored, like the libretro cores). It exports `SDL_main` and SDL's `Java_org_libsdl_app_*` entry points and needs only system libraries (`libandroid`, `liblog`, `libGLESv2`, `libc`, `libm`, `libdl`, `libOpenSLES`).
-- SDL's Java side (`org/libsdl/app/*.java`, zlib licence) is copied by the same script into `engine/engine-mkxp/src/sdl/java` (gitignored, excluded from `checkSpdx`). `MkxpActivity` extends its `SDLActivity`.
+- `libmain.so` (39.6 MB stripped, arm64 only) is built by `tools/mkxp-android/build.sh` and is **not committed** (gitignored, like the libretro cores). It exports `SDL_main` and SDL's `Java_com_pocketverse_mkxp_sdl_*` entry points and needs only system libraries (`libandroid`, `liblog`, `libGLESv2`, `libc`, `libm`, `libdl`, `libOpenSLES`).
+- SDL's Java side (zlib licence) is copied by the same script into `engine/engine-mkxp/src/sdl/java/com/pocketverse/mkxp/sdl/` (gitignored, excluded from `checkSpdx`). `MkxpActivity` extends its `SDLActivity`.
 - The activity is declared in `app/AndroidManifest.xml` with `android:process=":mkxp"` (`MODULE_MAP.md` change 5): Ruby and SDL do not share the main process.
 - This host does **not** implement `EngineRuntime`. That contract is built around a drawing `view` inside the player screen; an SDL activity in another process is a screen of its own. Integrating a pause menu, on-screen controls and state handling is P5-6.
 
@@ -39,6 +39,7 @@ Upstream mkxp-z has no Android port (`PHASE5_SPIKE_MKXP.md`); these are the chan
 4. `FileSystem::FileSystem` passes PhysFS a `PHYSFS_AndroidInit` (JNI environment and activity), which PhysFS requires on Android in place of `argv0`; without it `PHYSFS_init` crashes (seen on the phone: `SIGSEGV` in `PHYSFS_init`).
 5. OpenAL Soft needs an `opensl.pc` for pkg-config, or it builds with no Android audio backend and mkxp-z shows "Could not detect an available audio device" (seen on the phone).
 6. SDL's `SDLActivity` is patched not to start its HID manager, whose native methods are absent from this SDL build (seen on the phone: `UnsatisfiedLinkError`).
+7. SDL's JNI entry points and Java package move from `org.libsdl.app` to `com.pocketverse.mkxp.sdl` (`SDL_android.c` and `hid.cpp` symbol names and class strings, the Java files' package line). Ren'Py's prebuilt SDL uses `org.libsdl.app` in the same app, and two different SDL Java packages with that name fail dex merging (`RENPY_HOST.md`, "SDL package clash"). The build script's Edit 5 does this.
 
 The cross file adds `ANDROID_ABI`, `ANDROID_PLATFORM` and `ANDROID_NDK` to its `[cmake]` section, and `-Dangle=disabled -Dgfx_backend=gles` select native GLES.
 
@@ -53,6 +54,7 @@ A game folder in the library layout with a `Game.ini`, a `Scripts.rxdata` (zlib-
 - The emulation thread used about 5 % of a core and the audio thread about 2 % while idle in that loop (`top -H`, one sample).
 - Back (key event) leaves the game and returns to the library; the `:mkxp` process ends; a second launch started cleanly. The game's `game/` folder held only `Data` and `Game.ini` afterwards.
 - A first launch crashed in `PHYSFS_init`, a second showed the audio error, a third crashed on the HID natives; those are edits 4 to 6.
+- Repeated after edit 7 (the SDL package move, P5-5), with the app installed over the P5-4 build: the same game, library tap to `MkxpActivity`, logs `pv-test: start ruby=3.1.3`, `sprite ready` and `frame 300`, Back back to the library. Between the P5-4 and P5-5 builds the native library, the SDL glue and `PlayerActivity` (a Ren'Py branch) changed; the mkxp launch path did not.
 
 ## Not proven or not done
 
@@ -68,4 +70,8 @@ A game folder in the library layout with a `Game.ini`, a `Scripts.rxdata` (zlib-
 
 ## Recipe check
 
-`tools/mkxp-android/build.sh` was run from scratch in a clean WSL folder (fresh clone of mkxp-z at `f02d586624`, NDK downloaded, all edits applied by the script): 2011 build steps, exit 0, `libmain.so` 39,674,752 bytes (the hand-built one was 39,594,696; the difference was not investigated). That library and the script's SDL glue were put into `engine-mkxp`, the app rebuilt, and the same synthetic game ran on the phone with the same log lines and the same picture, left with Back, and was deleted through the app's own Delete action. The script has not been run on a second machine.
+Run 1 (before edit 7): `tools/mkxp-android/build.sh` from scratch in a clean WSL folder (fresh clone of mkxp-z at `f02d586624`, NDK downloaded, all edits applied by the script): 2011 build steps, exit 0, `libmain.so` 39,674,752 bytes. That library and the script's SDL glue were put into `engine-mkxp`, the app rebuilt, and the same synthetic game ran on the phone with the same log lines and the same picture, left with Back, and was deleted through the app's own Delete action.
+
+Run 2 (P5-5, with edit 7): the script again from scratch (`WORK=~/mkxp-build3`, `OUT=~/mkxp-verify-out2`): 2011 build steps, exit 0, `libmain.so` 39,674,752 bytes. The output exports 44 `Java_com_pocketverse_mkxp_sdl_*` symbols and none under `Java_org_libsdl_app_*`. Its SDL Java glue is byte-identical to the copy in `engine-mkxp`.
+
+The `libmain.so` in the tree (39,595,144 bytes) is the hand-built relocated build that ran on the phone in P5-5. Run 2's output is not copied into the tree and has not run on the phone; the hand-built and the script's builds differ in size (39,595,144 and 39,674,752 bytes); the difference was not investigated. The script has not been run on a second machine.

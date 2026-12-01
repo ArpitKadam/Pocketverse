@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.os.Process
 import android.view.KeyEvent
 import android.window.OnBackInvokedDispatcher
-import org.libsdl.app.SDLActivity
+import com.pocketverse.mkxp.sdl.SDLActivity
 
 /**
  * Hosts mkxp-z. mkxp-z is built with SDL linked in, as one library `libmain.so` that exports `SDL_main` and SDL's JNI

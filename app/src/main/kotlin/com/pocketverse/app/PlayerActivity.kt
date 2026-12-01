@@ -19,6 +19,7 @@ import com.pocketverse.engine.api.api.EngineResult
 import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.libretro.api.LibretroEngineProvider
 import com.pocketverse.engine.mkxp.api.MkxpLauncher
+import com.pocketverse.engine.renpy.api.RenpyLauncher
 import com.pocketverse.cheats.core.api.CheatStore
 import com.pocketverse.feature.cheats.api.CheatsController
 import com.pocketverse.feature.cheats.api.CheatsScreen
@@ -57,6 +58,13 @@ class PlayerActivity : ComponentActivity() {
             // RPG Maker games run in their own activity and process, not inside this screen.
             val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine)
             startActivity(MkxpLauncher.intent(this, record, paths))
+            finish()
+            return
+        }
+
+        if (record.engine.id == "renpy") {
+            val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine)
+            startActivity(RenpyLauncher.intent(this, paths))
             finish()
             return
         }

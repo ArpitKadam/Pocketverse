@@ -51,7 +51,11 @@ Ren'Py: MIT with LGPL-derived parts (`docs/licenses/COMPATIBILITY_MATRIX.md`); S
 ## What was not done
 
 - A second test with `ANDROID_PUBLIC` pointing at a folder of our choosing, a real game, and Ren'Py 7 content (see the list above).
-- No Ren'Py code of ours exists yet; `engine-renpy` is P5-5.
+- Done in P5-5 for a synthetic game, see "Hosted in our app" below and `docs/architecture/RENPY_HOST.md`.
+
+## Hosted in our app (P5-5)
+
+`engine-renpy` hosts the same official runtime in its own process. `RenpyActivity` (`:renpy`) sets `ANDROID_PUBLIC` to the library's game folder and `ANDROID_PACK_FF1` to a generated early script that moves saves into `save/`. A two-file synthetic game ran from the library on the moto g34: the search path and the screen showed the game folder, and the runtime's files appeared in the game folder as described in `docs/architecture/RENPY_HOST.md`. The second test in the list above is therefore done for a synthetic game. Still open: a real game, Ren'Py 7 content, the save file (not readable over adb), and whether the engine's own files may stay in the game folder.
 
 ## Go / no-go
 

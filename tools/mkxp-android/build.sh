@@ -4,7 +4,7 @@
 #
 #   libmain.so        mkxp-z with SDL, Ruby 3.1.3, OpenAL (OpenSL ES backend) and the other dependencies linked in.
 #                     It exports SDL_main and SDL's JNI entry points, so SDL's Java activity can start it.
-#   SDL Java glue     org/libsdl/app/*.java from the SDL 2.28.1 that mkxp-z vendors (zlib licence), with HIDAPI off.
+#   SDL Java glue     SDL 2.28.1's Android Java classes (zlib licence) as package com.pocketverse.mkxp.sdl, with HIDAPI off.
 #
 # Needs Linux (WSL Ubuntu works), python3 with venv, cmake, ninja, autoconf, bison, ruby, curl, unzip, git, pkg-config.
 # Run it from a Linux filesystem path for WORK; mkxp-z's Ruby step breaks on Windows line endings.
@@ -42,7 +42,7 @@ fi
 git -C src -c core.autocrlf=false checkout -q "$MKXPZ_COMMIT"
 
 # --- subprojects that need an edit are downloaded first
-(cd src && "$WORK/venv/bin/meson" subprojects download sdl2_ttf common >/dev/null)
+(cd src && "$WORK/venv/bin/meson" subprojects download sdl2 sdl2_ttf common >/dev/null)
 
 # Edit 1: SDL_ttf's CMake file has an Android-only branch that builds a shared library with a bundled FreeType.
 # mkxp-z links everything statically and supplies its own FreeType, so take the generic branch.
@@ -73,6 +73,12 @@ assert '#include <physfs.h>\n' in s
 s = s.replace('#include <physfs.h>\n', '#include <physfs.h>\n#include <SDL.h>\n', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PY
+
+# Edit 5: move SDL's JNI entry points from org.libsdl.app to com.pocketverse.mkxp.sdl. Ren'Py's official runtime
+# (engine-renpy) brings its own, different SDL Java classes under org.libsdl.app, and one app cannot hold both.
+SDL=src/subprojects/SDL2-2.28.1
+sed -i 's/org_libsdl_app/com_pocketverse_mkxp_sdl/g' "$SDL/src/core/android/SDL_android.c" "$SDL/src/hidapi/android/hid.cpp"
+sed -i 's#"org/libsdl/app/#"com/pocketverse/mkxp/sdl/#g' "$SDL/src/core/android/SDL_android.c"
 
 # --- OpenAL Soft's Meson file looks for OpenSL ES through pkg-config; the NDK has the library but no .pc file.
 mkdir -p pc
@@ -113,12 +119,14 @@ rm -rf build
 ninja -C build
 
 # --- results
-mkdir -p "$OUT/src/main/jniLibs/arm64-v8a" "$OUT/src/sdl/java/org/libsdl/app"
+rm -rf "$OUT/src/sdl/java"
+mkdir -p "$OUT/src/main/jniLibs/arm64-v8a" "$OUT/src/sdl/java/com/pocketverse/mkxp/sdl"
 cp build/mkxp-z.aarch64 "$OUT/src/main/jniLibs/arm64-v8a/libmain.so"
 "$BIN/llvm-strip" --strip-unneeded "$OUT/src/main/jniLibs/arm64-v8a/libmain.so"
-cp src/subprojects/SDL2-2.28.1/android-project/app/src/main/java/org/libsdl/app/*.java "$OUT/src/sdl/java/org/libsdl/app/"
+cp src/subprojects/SDL2-2.28.1/android-project/app/src/main/java/org/libsdl/app/*.java "$OUT/src/sdl/java/com/pocketverse/mkxp/sdl/"
+sed -i 's/org\.libsdl\.app/com.pocketverse.mkxp.sdl/g' "$OUT"/src/sdl/java/com/pocketverse/mkxp/sdl/*.java
 # mkxp-z's SDL is built without HIDAPI, so SDLActivity must not start its HID manager (its natives do not exist).
 sed -i 's#^\(\s*\)mHIDDeviceManager = HIDDeviceManager.acquire(this);#\1mHIDDeviceManager = null; // mkxp-z SDL has no HIDAPI (tools/mkxp-android/build.sh)#' \
-  "$OUT/src/sdl/java/org/libsdl/app/SDLActivity.java"
-grep -q 'mHIDDeviceManager = null;' "$OUT/src/sdl/java/org/libsdl/app/SDLActivity.java"
+  "$OUT/src/sdl/java/com/pocketverse/mkxp/sdl/SDLActivity.java"
+grep -q 'mHIDDeviceManager = null;' "$OUT/src/sdl/java/com/pocketverse/mkxp/sdl/SDLActivity.java"
 ls -la "$OUT/src/main/jniLibs/arm64-v8a/libmain.so"

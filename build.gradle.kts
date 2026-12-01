@@ -11,7 +11,7 @@ val checkSpdx = tasks.register("checkSpdx") {
     description = "Fails if a .kt, .kts or .java source file does not start with the GPL-3.0-only SPDX header."
     val sources = fileTree(rootDir) {
         include("**/*.kt", "**/*.kts", "**/*.java")
-        exclude("**/build/**", "**/.gradle/**", "research/**", ".re-workspace/**", "DemoGames/**", "engine/engine-mkxp/src/sdl/**")
+        exclude("**/build/**", "**/.gradle/**", "research/**", ".re-workspace/**", "DemoGames/**", "engine/engine-mkxp/src/sdl/**", "engine/engine-renpy/src/renpy/**")
     }
     inputs.files(sources)
     doLast {

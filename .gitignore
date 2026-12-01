@@ -15,3 +15,8 @@ engine/engine-libretro/src/main/jniLibs/
 # mkxp-z native library and SDL's Android Java glue, produced by tools/mkxp-android/build.sh
 engine/engine-mkxp/src/main/jniLibs/
 engine/engine-mkxp/src/sdl/
+
+# Ren'Py's official Android glue, native library and engine payload, produced by tools/renpy-android/harvest.py
+engine/engine-renpy/src/renpy/
+engine/engine-renpy/src/main/jniLibs/
+engine/engine-renpy/src/main/assets/
