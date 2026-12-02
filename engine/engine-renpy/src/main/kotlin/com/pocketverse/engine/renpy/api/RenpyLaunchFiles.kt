@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.engine.renpy.api
 
+import com.pocketverse.cheats.script.api.ScriptCheatProtocol
+import com.pocketverse.cheats.script.api.ScriptEngine
+import com.pocketverse.cheats.script.api.ScriptPacks
 import com.pocketverse.engine.api.api.GamePaths
 import java.io.File
 
@@ -17,12 +20,17 @@ data class RenpyLaunch(val public: File, val pack: File)
 
 object RenpyLaunchFiles {
     const val EARLY_SCRIPT = "pocketverse_early.rpy"
+    const val CHEAT_PACK = "pocketverse_cheats.rpy"
 
     fun prepare(paths: GamePaths): RenpyLaunch {
         paths.save.mkdirs()
         val pack = File(paths.engine, "renpy/pack")
         val game = File(pack, "game").apply { mkdirs() }
         File(game, EARLY_SCRIPT).writeText(earlyScript(paths.save.path))
+        // The cheat pack (cheats-script), next to the early script and outside the game; the saved cheats are published now.
+        val protocol = ScriptCheatProtocol(paths.engine)
+        protocol.publishSaved(paths.cheats, ScriptEngine.RENPY)
+        File(game, CHEAT_PACK).writeText(ScriptPacks.renpy(protocol))
         return RenpyLaunch(public = paths.game, pack = pack)
     }
 

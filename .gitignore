@@ -20,3 +20,5 @@ engine/engine-mkxp/src/sdl/
 engine/engine-renpy/src/renpy/
 engine/engine-renpy/src/main/jniLibs/
 engine/engine-renpy/src/main/assets/
+
+__pycache__/

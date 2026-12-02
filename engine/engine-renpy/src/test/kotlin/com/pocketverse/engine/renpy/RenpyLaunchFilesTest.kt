@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.engine.renpy
 
+import com.pocketverse.cheats.script.api.ScriptCheat
+import com.pocketverse.cheats.script.api.ScriptCheatKind
+import com.pocketverse.cheats.script.api.ScriptCheatMode
+import com.pocketverse.cheats.script.api.ScriptCheatStore
 import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.renpy.api.RenpyLaunchFiles
 import java.io.File
@@ -32,6 +36,17 @@ class RenpyLaunchFilesTest {
         // Nothing generated inside the game's own folder.
         assertEquals(listOf("game"), p.game.list()!!.toList())
         assertTrue(File(p.game, "game").list().isNullOrEmpty())
+    }
+
+    @Test
+    fun theCheatPackSitsBesideTheEarlyScriptAndSavedCheatsArePublished() {
+        val p = paths(tmp.newFolder("g2"))
+        p.cheats.mkdirs()
+        ScriptCheatStore(p.cheats).save(listOf(ScriptCheat("c1", "Gold", ScriptCheatKind.SET, ScriptCheatMode.FREEZE, "gold", "999", true)))
+        val launch = RenpyLaunchFiles.prepare(p)
+        val pack = File(launch.pack, "game/${RenpyLaunchFiles.CHEAT_PACK}").readText()
+        assertTrue(pack.contains("init -998 python:"))
+        assertEquals("pvcheats\t1\nrevision\t1\ncheat\tc1\tset\tfreeze\tgold\t999\n", File(p.engine, "cheats/commands.txt").readText())
     }
 
     @Test

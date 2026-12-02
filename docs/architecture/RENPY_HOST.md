@@ -15,6 +15,7 @@ library row tapped
 
 - `RenpyLaunchFiles.prepare` writes `<game>/engine/renpy/pack/game/pocketverse_early.rpy` on each launch. It is an `init -999 python early:` block that sets `config.savedir` to `<game>/save`. Ren'Py reads `savedir` after the early Python blocks have run, and its own documentation says to set it in one.
 - `RenpyActivity` kills its process in `onDestroy`, as `MkxpActivity` does. SDL and Python keep static state that a second launch would inherit.
+- `RenpyLaunchFiles.prepare` also writes the cheat pack `pocketverse_cheats.rpy` beside the early script and publishes the saved script cheats (`SCRIPT_CHEATS.md`).
 - The activity is declared in `app/AndroidManifest.xml` with `android:process=":renpy"`, `sensorLandscape`, `singleTop` and `alwaysRetainTaskState`.
 - This host does not implement `EngineRuntime` (same reason as `engine-mkxp`, `MKXP_HOST.md`). Controls, pause menu and state handling are P5-6.
 

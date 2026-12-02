@@ -1,6 +1,6 @@
 # Script cheats: conformance
 
-What was run and what it showed, for the cheat kinds in `docs/architecture/SCRIPT_CHEATS.md`. "Harness" means `tools/cheats/script_pack_check.rb`, which loads the real pack source against stand-ins for the game's data. "Phone" means the moto g34 with the synthetic game. Nothing here was run on a real game.
+What was run and what it showed, for the cheat kinds in `docs/architecture/SCRIPT_CHEATS.md`. "Harness" means `tools/cheats/script_pack_check.rb` (RPG Maker) or `tools/cheats/script_pack_check.py` (Ren'Py), which load the real pack source against stand-ins for the game's data. "Phone" means the moto g34 with the synthetic game. Nothing here was run on a real game.
 
 ## RPG Maker (mkxp-z): `rgss_pack.rb`
 
@@ -27,8 +27,28 @@ Harness: 18 cases each for RGSS1 and RGSS3 mode, all pass (`ruby tools/cheats/sc
 
 On the phone the list was seeded in the game's `cheats/script-cheats.json`; the logged game state changed from `sw7=false var3=0 gold=10 item2=0 ran=nil` to `sw7=true var3=250 gold=510 item2=5 ran=true` about half a second after the game's first frame.
 
+## Ren'Py: `renpy_pack.rpy`
+
+Harness: 18 cases, all pass (`python -I tools/cheats/script_pack_check.py`; the pack's `init python` block is run against stand-ins for `renpy` and `config`).
+
+| Kind | Mode | Case | Harness | Phone |
+| --- | --- | --- | --- | --- |
+| set | once | sets a store variable; the interaction is restarted; status `ok` | pass | gold 10 to 999 (shown in the next line) |
+| set | once | not applied again; switching off and on applies again | pass | not run |
+| set | freeze | applies again after the game changed the value | pass | not run |
+| set | once | dotted name sets a field (`player.money`) | pass | not run |
+| set | once | a missing object reports `wait`, is not marked done, and applies once it exists | pass | not run |
+| set | once | string and list literals; an expression that is not a literal is an `error` and runs nothing; a bad name is an `error` | pass | not run |
+| python | once | runs the code in the store | pass | `note = 'ran'` ran |
+| python | once | exception and syntax error reported, game goes on | pass | not run |
+| any | | unknown kind is an `error`; a file that is not a command file is ignored | pass | not run |
+| disabled cheat | | not published | `ScriptCheatsTest` | stayed off |
+
+On the phone the first line of the synthetic game (shown before the first poll) read "Gold 10, note none"; after pressing A the next line read "gold 999, note ran". The pack loaded as a script in the generated pack folder, outside the game.
+
 ## Not covered
 
+- Real Ren'Py games: rollback after a cheat changed a variable between statements, `config.developer` interplay, games that replace `config.periodic_callbacks`, screens bound to variables the cheat sets.
 - Real RPG Maker XP, VX and VX Ace games, and Pokémon Essentials (its money, bag and party are not `$game_party`; use the `ruby` kind).
 - `Game_Party` variants in scripts that replace the default classes.
 - Several cheats that touch the same value, ordering of cheats inside one poll (list order is kept).
