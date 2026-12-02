@@ -17,14 +17,14 @@ Per screen: what the reference does (in words), what Pocketverse does now, and w
 
 | Reference screen | Our implementation | Deviation |
 | --- | --- | --- |
-| S1 Library | Orange toolbar, hamburger, list rows with a drawn letter tile, title, kind and play time. Partial: no search, folder or import icons in the toolbar (an Import button instead), no thumbnails (letter tiles; nothing copied) | Import FAB; no ads |
+| S1 Library | Orange toolbar, hamburger, a drawn search icon that turns the title into a search field, list rows with a drawn letter tile, title, kind and play time. Partial: no folder or import icons in the toolbar (an Import button instead), no thumbnails (letter tiles; nothing copied) | Import FAB; no ads |
 | S2 Drawer | Light drawer: Games, Settings, Back to start. Partial | Favorites and History removed (owner); no Theme or Cloud rows |
-| S3 Library overflow | Not built | Library rescans on start |
+| S3 Library overflow | Overflow with the three sort choices (a tick on the active one) and Rescan storage. Done on the phone | The reference's "View" entry has no counterpart (one list layout) |
 | S4 Settings | One scrolling page: GBA colour, PC theme, touch targets, controls opacity, DS screens, DS boot files, library orientation, About. Partial | Pocketverse-wide settings, not the reference's list |
 | S5 Theme dialog | Nine colour swatches in Settings. Done | Our names; only Amber measured |
 | S6 Cloud settings | Dropped. Backup and restore on hold until the end | No companion app |
 | S7 About | A few lines in Settings (version, licence, font). Partial | Own text |
-| S8/S9 In-game | Action row (quick save, quick load, 2x fast forward, messages), 3:2 picture, pad (L/R, D-pad, A/B, SELECT/START), editable layout. Partial: no clock or battery | No ad row; pad editor added |
+| S8/S9 In-game | Action row (quick save, quick load, 2x fast forward, messages), 3:2 picture, pad (L/R, D-pad, A/B, SELECT/START), editable layout, grey clock (12-hour, bottom left) and battery percent (bottom right). Done in portrait on the phone; landscape not seen | No ad row; pad editor added; no "Clock & Battery meter" switch (always shown) |
 | S10 In-game menu | Resume, Save state, Load state, Cheats, Screenshot, Edit controls, Reset, Exit. Partial | No Settings, Controller Settings or Speed rows (speed is the 2x button); Reset asks first |
 | S11 State list | Quick slot plus 7 numbered slots with thumbnails. Done | No "Undo loading state" |
 | S12-S15 Cheats | Shared cheat screen with decode status. Done | More code families |
@@ -37,8 +37,8 @@ Per screen: what the reference does (in words), what Pocketverse does now, and w
 
 | Reference screen | Our implementation | Deviation |
 | --- | --- | --- |
-| Library, empty / with ROM | Grey toolbar with a back arrow and a gear, 64 dp rows with a tile, a gear per row that opens details. Partial: no search, sort or pull to refresh | Details first (owner) |
-| Overflow menu, sort menu | Not built (the sort popup has no active-option mark in the reference, nothing to copy) | |
+| Library, empty / with ROM | Grey toolbar with a back arrow, search, sort and overflow icons, 64 dp rows with a tile, a gear per row that opens details. Partial: no pull to refresh (Refresh ROM list in the overflow instead) | Details first (owner) |
+| Overflow menu, sort menu | Overflow: Refresh ROM list, Settings (Boot firmware and DSiWare Manager are not there; boot files live in Settings). Sort popup: Unsorted, Name, Recently played, with a tick on the active one. Done on the phone | The reference's popup has icons per option and no tick; the tick is ours, for clarity |
 | Settings | The shared page, DS screens and DS boot files sections. Partial | Boot files: our importer; DSiWare Manager not built |
 | ROM details | PLAY (accent pill), Settings, Import old saves, Delete. Partial: no play-time tabs or config rows | |
 | Emulation, portrait/landscape | Installed MelonDS control placement; screens side by side by default, stacked or automatic by setting. Done in landscape on the phone; portrait side by side not seen | Accessibility toggle |
@@ -52,12 +52,12 @@ Per screen: what the reference does (in words), what Pocketverse does now, and w
 | Reference screen | Our implementation | Deviation |
 | --- | --- | --- |
 | Library (grid) | Two-column cards with a drawn tile, title, kind, a card menu button. Partial: no version line or cover images | |
-| Library layouts | Grid large only. Not built: Grid small and List (they exist in the reference; metrics unknown) | |
+| Library layouts | Overflow, Layout: Grid (small, 3 columns), Grid (large, 2 columns, the default), List with a card-menu button, a tick on the active one. Done on the phone | Metrics are ours (the reference's were not measured); the choice is kept while the app runs, not across restarts; no "Disable Animations" switch |
 | Add menu | Import: a file, a folder, a Pocketverse package. Partial | `.jgp` and `.rga` not built (no samples); Import Archive is the file import |
 | Add-game wizard | Not built (import detects the game by content) | Refusals explained in words |
 | Archive import progress | Existing import dialogs. Partial | |
 | Folder browser | Android's system picker | Owner's choice |
-| Filter dialog, overflow menu | Not built (Settings and Back to start in the toolbar) | Compatibility List dropped by design; Backup/Restore on hold |
+| Filter dialog, overflow menu | Filter icon opens a dialog with a search box, the sort choices, Clear and Filter; overflow has Layout, Rescan storage, Settings; Back to start is the toolbar's back arrow. Done on the phone | No Type row (one kind of library); Compatibility List dropped by design; Backup/Restore on hold; Help and About not built |
 | Settings | The shared page. Partial: no seven collapsible groups, no per-game dropdown (a game's settings are in its menu) | Only what we ship |
 | Game card menu | Cheats, Settings, Apply patch, Open folder, Export, Create shortcut, Import old saves, Delete. Done | Per-engine tools (Decrypt, Optimize Maps, Decompile) not built |
 | Delete dialog | Confirm, then delete the folder. Done | No "remove from library only" yet |
@@ -67,4 +67,4 @@ Per screen: what the reference does (in words), what Pocketverse does now, and w
 
 ## Still open before a sign-off
 
-Everything marked Partial or Not built above; the two captures still missing (`ANIMATIONS_MEASURED.md`); the owner's side-by-side review on the phone for each screen; Grid small, List and the per-engine card items for PC; the GBA clock and battery; and a real game in every mode (all three PC checks used synthetic games).
+Everything marked Partial or Not built above; the two captures still missing (`ANIMATIONS_MEASURED.md`); the owner's side-by-side review on the phone for each screen; the per-engine card items for PC; the GBA clock in landscape; and a real game in every mode (all three PC checks used synthetic games).

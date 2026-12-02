@@ -263,6 +263,7 @@ class MainActivity : ComponentActivity() {
                                 onImportFile = { pickFile.launch(arrayOf("*/*")) },
                                 onImportFolder = { pickFolder.launch(null) },
                                 onSettings = { screen = Screen.Settings(shown) },
+                                onRefresh = libraryVm::refresh,
                                 onHome = { screen = Screen.Home },
                                 onOpenFolder = { pathDialog = library.getOrNull()?.folder(it.folderName)?.root?.path },
                                 onExport = { exporting = it.folderName; createPackage.launch(it.title.replace(Regex("[^A-Za-z0-9 ._-]"), "_") + ".pocketverse.zip") },

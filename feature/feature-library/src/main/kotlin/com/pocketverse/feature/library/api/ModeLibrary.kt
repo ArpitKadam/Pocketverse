@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.feature.library.api
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +43,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +55,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,6 +104,7 @@ data class LibraryActions(
     val onImportFile: (() -> Unit)? = null,
     val onImportFolder: (() -> Unit)? = null,
     val onSettings: (() -> Unit)? = null,
+    val onRefresh: (() -> Unit)? = null,
     val onHome: (() -> Unit)? = null,
 )
 
@@ -122,7 +138,11 @@ fun ModeLibraryScreen(
     val mode = PocketTheme.mode
     var details by remember { mutableStateOf<GameEntry?>(null) }
     var confirmDelete by remember { mutableStateOf<GameEntry?>(null) }
-    val games = state.games.of(kind)
+    var query by rememberSaveable(stateSaver = QUERY_SAVER) { mutableStateOf(LibraryQuery()) }
+    var layoutName by rememberSaveable { mutableStateOf(mode.libraryLayout.name) }
+    val layout = LibraryLayout.valueOf(layoutName)
+    val tools = Tools(query, { query = it }, layout, { layoutName = it.name })
+    val games = state.games.of(kind).query(query)
     val open = details?.let { d -> games.firstOrNull { it.folderName == d.folderName } }
 
     val body: @Composable () -> Unit = {
@@ -130,7 +150,7 @@ fun ModeLibraryScreen(
             when {
                 open != null -> GameDetails(open, actions, onBack = { details = null }, askDelete = { confirmDelete = open })
                 else -> Column(Modifier.fillMaxSize()) {
-                    Content(state, games, kind, actions, onDetails = { details = it }, askDelete = { confirmDelete = it })
+                    Content(state, games, kind, actions, layout, query, onDetails = { details = it }, askDelete = { confirmDelete = it })
                 }
             }
             if (open == null && actions.onImportFile != null && actions.onImportFolder != null) {
@@ -141,8 +161,8 @@ fun ModeLibraryScreen(
 
     Column(modifier.fillMaxSize()) {
         if (open == null) {
-            if (mode.libraryChrome == LibraryChrome.DRAWER) DrawerChrome(kind, actions, body) else {
-                TopBar(kind.label, actions, drawer = null)
+            if (mode.libraryChrome == LibraryChrome.DRAWER) DrawerChrome(kind, actions, tools, body) else {
+                TopBar(kind.label, actions, drawer = null, tools)
                 body()
             }
         } else {
@@ -165,7 +185,7 @@ fun ModeLibraryScreen(
 }
 
 @Composable
-private fun DrawerChrome(kind: LibraryKind, actions: LibraryActions, content: @Composable () -> Unit) {
+private fun DrawerChrome(kind: LibraryKind, actions: LibraryActions, tools: Tools, content: @Composable () -> Unit) {
     val colors = PocketTheme.mode.colors
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -188,46 +208,159 @@ private fun DrawerChrome(kind: LibraryKind, actions: LibraryActions, content: @C
         },
     ) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(kind.label, actions, drawer = { scope.launch { drawer.open() } })
+            TopBar(kind.label, actions, drawer = { scope.launch { drawer.open() } }, tools)
             content()
         }
     }
 }
 
+/** What the toolbar needs to edit: the search and sort, and the layout. */
+private class Tools(val query: LibraryQuery, val onQuery: (LibraryQuery) -> Unit, val layout: LibraryLayout, val onLayout: (LibraryLayout) -> Unit)
+
+private val QUERY_SAVER = listSaver<LibraryQuery, String>(
+    save = { listOf(it.search, it.sort.name) },
+    restore = { LibraryQuery(it[0], LibrarySort.valueOf(it[1])) },
+)
+
+private enum class Glyph { SEARCH, SORT }
+
+/** The toolbar icons are drawn, so no icon font or artwork is needed. */
 @Composable
-private fun TopBar(title: String, actions: LibraryActions, drawer: (() -> Unit)?) {
+private fun GlyphIcon(glyph: Glyph, tint: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val w = size.width
+        val line = w * 0.1f
+        when (glyph) {
+            Glyph.SEARCH -> {
+                drawCircle(tint, radius = w * 0.3f, center = Offset(w * 0.42f, w * 0.42f), style = Stroke(line))
+                drawLine(tint, Offset(w * 0.65f, w * 0.65f), Offset(w * 0.92f, w * 0.92f), line, StrokeCap.Round)
+            }
+            Glyph.SORT -> listOf(0.28f to (0.1f to 0.9f), 0.5f to (0.25f to 0.75f), 0.72f to (0.4f to 0.6f)).forEach { (y, x) ->
+                drawLine(tint, Offset(w * x.first, w * y), Offset(w * x.second, w * y), line, StrokeCap.Round)
+            }
+        }
+    }
+}
+
+/** The three toolbars the reference apps have: GBA (search, overflow), NDS (search, sort, overflow), PC (filter, overflow). */
+@Composable
+private fun TopBar(title: String, actions: LibraryActions, drawer: (() -> Unit)?, tools: Tools) {
     val mode = PocketTheme.mode
     val bar = Color(mode.colors.toolbar.toInt())
     val on = Color(mode.colors.onToolbar.toInt())
+    val pc = mode.gameMenu == GameMenuStyle.CARD_MENU
+    val nds = mode.gameMenu == GameMenuStyle.DETAILS_SCREEN
+    var searching by remember { mutableStateOf(false) }
+    var overflow by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().background(bar).statusBarsPadding().height(mode.spacing.toolbarDp.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (drawer != null) TextButton(onClick = drawer, modifier = Modifier.testTag(LibraryTags.MENU)) { Text("☰", color = on, style = MaterialTheme.typography.titleLarge) }
         else actions.onHome?.let { TextButton(onClick = it, modifier = Modifier.testTag(LibraryTags.HOME)) { Text("‹", color = on, style = MaterialTheme.typography.titleLarge) } }
-        Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge, color = on, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (drawer == null) actions.onSettings?.let { TextButton(onClick = it, modifier = Modifier.testTag(LibraryTags.SETTINGS)) { Text("⚙", color = on, style = MaterialTheme.typography.titleLarge) } }
+        if (searching) {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            BasicTextField(
+                value = tools.query.search,
+                onValueChange = { tools.onQuery(tools.query.copy(search = it)) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(color = on),
+                cursorBrush = SolidColor(on),
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp).focusRequester(focus).testTag(LibraryTags.SEARCH_FIELD),
+            )
+            TextButton(onClick = { searching = false; tools.onQuery(tools.query.copy(search = "")) }, modifier = Modifier.testTag(LibraryTags.SEARCH_CLOSE)) { Text("×", color = on, style = MaterialTheme.typography.titleLarge) }
+        } else {
+            Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge, color = on, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (pc) {
+                IconButton(onClick = { filter = true }, modifier = Modifier.testTag(LibraryTags.FILTER)) { GlyphIcon(Glyph.SORT, on) }
+            } else {
+                IconButton(onClick = { searching = true }, modifier = Modifier.testTag(LibraryTags.SEARCH)) { GlyphIcon(Glyph.SEARCH, on) }
+            }
+            if (nds) Box {
+                IconButton(onClick = { sortMenu = true }, modifier = Modifier.testTag(LibraryTags.SORT)) { GlyphIcon(Glyph.SORT, on) }
+                DropdownMenu(sortMenu, { sortMenu = false }) { SortChoices(tools) { sortMenu = false } }
+            }
+            Box {
+                TextButton(onClick = { overflow = true }, modifier = Modifier.testTag(LibraryTags.OVERFLOW)) { Text("⋯", color = on, style = MaterialTheme.typography.titleLarge) }
+                DropdownMenu(overflow, { overflow = false }) {
+                    val close = { overflow = false }
+                    if (pc) {
+                        listOf(LibraryLayout.GRID_SMALL to "Grid (small)", LibraryLayout.GRID_LARGE to "Grid (large)", LibraryLayout.LIST to "List").forEach { (l, label) ->
+                            DropdownMenuItem(text = { Text(label) }, trailingIcon = { if (tools.layout == l) Text("✓") }, onClick = { close(); tools.onLayout(l) }, modifier = Modifier.testTag(LibraryTags.LAYOUT_PREFIX + l.name))
+                        }
+                        HorizontalDivider()
+                    }
+                    if (!pc && !nds) {
+                        SortChoices(tools, close)
+                        HorizontalDivider()
+                    }
+                    actions.onRefresh?.let { r -> DropdownMenuItem(text = { Text(if (nds) "Refresh ROM list" else "Rescan storage") }, onClick = { close(); r() }, modifier = Modifier.testTag(LibraryTags.REFRESH)) }
+                    if (drawer == null) actions.onSettings?.let { s -> DropdownMenuItem(text = { Text("Settings") }, onClick = { close(); s() }, modifier = Modifier.testTag(LibraryTags.SETTINGS)) }
+                }
+            }
+        }
     }
+    if (filter) FilterDialog(tools, onClose = { filter = false })
 }
 
 @Composable
-private fun Content(state: LibraryUiState, games: List<GameEntry>, kind: LibraryKind, actions: LibraryActions, onDetails: (GameEntry) -> Unit, askDelete: (GameEntry) -> Unit) {
+private fun SortChoices(tools: Tools, close: () -> Unit) {
+    LibrarySort.entries.forEach { s ->
+        DropdownMenuItem(
+            text = { Text(s.label) },
+            trailingIcon = { if (tools.query.sort == s) Text("✓") },
+            onClick = { close(); tools.onQuery(tools.query.copy(sort = s)) },
+            modifier = Modifier.testTag(LibraryTags.SORT_PREFIX + s.name),
+        )
+    }
+}
+
+/** The PC mode's filter: a search box and the sort choice, with Clear and Filter. */
+@Composable
+private fun FilterDialog(tools: Tools, onClose: () -> Unit) {
+    var search by remember { mutableStateOf(tools.query.search) }
+    var sort by remember { mutableStateOf(tools.query.sort) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Filter") },
+        text = {
+            Column {
+                OutlinedTextField(search, { search = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag(LibraryTags.SEARCH_FIELD))
+                Text("Sort", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.labelLarge)
+                LibrarySort.entries.forEach { s ->
+                    Row(Modifier.fillMaxWidth().combinedClickable(onClick = { sort = s }), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = sort == s, onClick = { sort = s })
+                        Text(s.label)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { tools.onQuery(LibraryQuery(search, sort)); onClose() }, modifier = Modifier.testTag(LibraryTags.FILTER_APPLY)) { Text("Filter") } },
+        dismissButton = { TextButton(onClick = { tools.onQuery(LibraryQuery()); onClose() }, modifier = Modifier.testTag(LibraryTags.FILTER_CLEAR)) { Text("Clear") } },
+    )
+}
+
+@Composable
+private fun Content(state: LibraryUiState, games: List<GameEntry>, kind: LibraryKind, actions: LibraryActions, layout: LibraryLayout, query: LibraryQuery, onDetails: (GameEntry) -> Unit, askDelete: (GameEntry) -> Unit) {
     when {
         state.error != null -> Message("The library could not be opened", state.error, LibraryTags.ERROR)
         state.loading && games.isEmpty() -> Message("Loading…", "", LibraryTags.LOADING)
+        games.isEmpty() && !query.isDefault -> Message("Nothing matches", "Clear the search to see every game.", LibraryTags.EMPTY)
         games.isEmpty() -> Message("No ${kind.label} games yet", "Tap Import to add one.", LibraryTags.EMPTY)
         else -> {
-            val mode = PocketTheme.mode
-            if (mode.libraryLayout == LibraryLayout.LIST) {
+            if (layout == LibraryLayout.LIST) {
                 LazyColumn(Modifier.fillMaxSize().testTag(LibraryTags.LIST), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
                     items(games, key = { it.folderName }) { g -> ListRow(g, actions, onDetails, askDelete) }
                 }
             } else {
                 LazyVerticalGrid(
-                    GridCells.Fixed(2), Modifier.fillMaxSize().testTag(LibraryTags.LIST),
+                    GridCells.Fixed(if (layout == LibraryLayout.GRID_SMALL) 3 else 2), Modifier.fillMaxSize().testTag(LibraryTags.LIST),
                     contentPadding = PaddingValues(start = 15.dp, end = 15.dp, top = 12.dp, bottom = 96.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) { gridItems(games, key = { it.folderName }) { g -> Card(g, actions, askDelete) } }
+                ) { gridItems(games, key = { it.folderName }) { g -> Card(g, actions, askDelete, compact = layout == LibraryLayout.GRID_SMALL) } }
             }
         }
     }
@@ -260,6 +393,8 @@ private fun ListRow(game: GameEntry, a: LibraryActions, onDetails: (GameEntry) -
             }
             if (detailsFirst) {
                 TextButton(onClick = { onDetails(game) }, modifier = Modifier.testTag(LibraryTags.DETAILS)) { Text("⚙", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge) }
+            } else if (mode.gameMenu == GameMenuStyle.CARD_MENU && items.isNotEmpty()) {
+                TextButton(onClick = { menu = true }, modifier = Modifier.testTag(LibraryTags.CARD_MENU)) { Text("⋯", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge) }
             }
         }
         ActionMenu(menu, { menu = false }, items)
@@ -268,7 +403,7 @@ private fun ListRow(game: GameEntry, a: LibraryActions, onDetails: (GameEntry) -
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Card(game: GameEntry, a: LibraryActions, askDelete: (GameEntry) -> Unit) {
+private fun Card(game: GameEntry, a: LibraryActions, askDelete: (GameEntry) -> Unit, compact: Boolean = false) {
     var menu by remember { mutableStateOf(false) }
     val items = gameActions(game, a) { askDelete(game) }
     Box {
@@ -277,8 +412,8 @@ private fun Card(game: GameEntry, a: LibraryActions, askDelete: (GameEntry) -> U
                 .combinedClickable(onClick = { a.onPlay(game) }, onLongClick = { if (items.isNotEmpty()) menu = true }),
         ) {
             Cover(game, Modifier.fillMaxWidth().aspectRatio(3f / 2.2f), 0.dp)
-            Column(Modifier.padding(10.dp)) {
-                Text(game.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.padding(if (compact) 6.dp else 10.dp)) {
+                Text(game.title, style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle(game), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             if (items.isNotEmpty()) {

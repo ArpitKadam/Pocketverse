@@ -72,6 +72,8 @@ import com.pocketverse.feature.player.R
 
 object PlayerTags {
     const val GAME_VIEW = "player_game_view"
+    const val HUD_CLOCK = "player_hud_clock"
+    const val HUD_BATTERY = "player_hud_battery"
     const val MENU = "player_menu"
     const val MENU_RESUME = "player_menu_resume"
     const val MENU_RESET = "player_menu_reset"
@@ -197,6 +199,7 @@ private fun GameWithPad(controller: PlayerController, engine: EngineRuntime, dsS
                 modifier = Modifier.fillMaxSize(),
             )
             if (controller.platform == Platform.GBA) ActionRow(controller, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
+            if (controller.platform == Platform.GBA) GbaHud(Modifier.align(Alignment.BottomCenter).fillMaxWidth())
         }
     }
 }
