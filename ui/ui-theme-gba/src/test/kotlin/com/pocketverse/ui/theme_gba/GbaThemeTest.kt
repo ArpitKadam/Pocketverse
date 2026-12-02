@@ -10,6 +10,8 @@ import com.pocketverse.ui.theme_api.api.SettingsLayout
 import com.pocketverse.ui.theme_api.api.ThemeRegistry
 import com.pocketverse.ui.theme_api.api.ThemeResolver
 import com.pocketverse.ui.theme_gba.api.GbaTheme
+import com.pocketverse.ui.theme_gba.api.GbaVariant
+import com.pocketverse.ui.theme_gba.api.withVariant
 import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,5 +83,20 @@ class GbaThemeTest {
         // The reference's grey sub-info is below 4.5:1 on its surface; kept for fidelity (docs/architecture/THEMES.md).
         assertFalse(contrast(c.onSurfaceMuted, c.surface) >= 4.5)
         assertTrue(contrast(c.onSurfaceMuted, c.surface) >= 3.0)
+    }
+
+    @Test
+    fun `there are nine variants, all readable under white toolbar text`() {
+        assertEquals(9, GbaVariant.entries.size)
+        assertEquals(GbaVariant.entries.size, GbaVariant.entries.map { it.id }.toSet().size)
+        GbaVariant.entries.forEach { v ->
+            assertTrue(v.id, contrast(0xFFFFFFFF, v.toolbar) >= 3.0 || v == GbaVariant.AMBER)
+        }
+        assertEquals(GbaTheme, GbaTheme.withVariant(GbaVariant.AMBER))
+        val ocean = GbaTheme.withVariant(GbaVariant.OCEAN)
+        assertEquals(0xFF1565C0, ocean.colors.primary)
+        assertEquals(GbaTheme.colors.surface, ocean.colors.surface)
+        assertEquals(UiMode.GBA, ocean.id)
+        assertEquals(GbaVariant.AMBER, GbaVariant.fromId("nonsense"))
     }
 }

@@ -40,6 +40,8 @@ object GbaTheme : ThemeMode {
         padStroke = 0xFF959595,
         padLabel = 0xFF7A7A7A,
         dark = true,
+        drawer = 0xFFFAFAFA,
+        onDrawer = 0xFF202020,
     )
 
     /** Sizes in sp: the middle of the spec's estimated range for each role (all PNG~). */
@@ -110,3 +112,30 @@ object GbaTokens {
     const val dpadClusterWidthDp = 142f
     const val dpadClusterHeightDp = 143f
 }
+
+/**
+ * The nine colour variants of GBA mode (the owner wants all of them). Only [AMBER] (the default) was measured from the
+ * reference; the other eight are our own colours and names, chosen so white text stays readable on the toolbar.
+ * [toolbar] is `0xAARRGGBB`.
+ */
+enum class GbaVariant(val id: String, val displayName: String, val toolbar: Long) {
+    AMBER("amber", "Amber", 0xFFFF9C00),
+    CRIMSON("crimson", "Crimson", 0xFFC62828),
+    CORAL("coral", "Coral", 0xFFE64A19),
+    SLATE("slate", "Slate", 0xFF616161),
+    FOREST("forest", "Forest", 0xFF2E7D32),
+    OCEAN("ocean", "Ocean", 0xFF1565C0),
+    VIOLET("violet", "Violet", 0xFF6A1B9A),
+    BLOSSOM("blossom", "Blossom", 0xFFC2185B),
+    ONYX("onyx", "Onyx", 0xFF212121);
+
+    companion object {
+        fun fromId(id: String?): GbaVariant = entries.firstOrNull { it.id == id } ?: AMBER
+    }
+}
+
+/** GBA mode with [variant]'s toolbar colour; everything else is [GbaTheme]'s. The default variant is [GbaTheme] itself. */
+fun GbaTheme.withVariant(variant: GbaVariant): ThemeMode =
+    if (variant == GbaVariant.AMBER) this else object : ThemeMode by GbaTheme {
+        override val colors = GbaTheme.colors.copy(primary = variant.toolbar, toolbar = variant.toolbar)
+    }

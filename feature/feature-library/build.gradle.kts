@@ -19,6 +19,7 @@ dependencies {
     api(project(":core:core-database"))
     api(project(":core:core-model"))
     api(project(":core:core-storage"))
+    implementation(project(":ui:ui-theme-api"))
     // Import: results and progress types appear in the controller state.
     api(project(":feature:feature-import"))
     api(libs.androidx.lifecycle.viewmodel)

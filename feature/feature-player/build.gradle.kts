@@ -17,6 +17,7 @@ android {
 dependencies {
     // The controller takes an EngineProvider and a launch request, and reports an EngineResult.
     api(project(":engine:engine-api"))
+    implementation(project(":ui:ui-theme-api"))
     api(libs.kotlinx.coroutines.core)
 
     implementation(platform(libs.androidx.compose.bom))

@@ -89,13 +89,14 @@ class PcTheme private constructor(override val colors: ThemeColors) : ThemeMode 
                 onSurfaceStrong = 0xFFFFFFFF, onSurfaceMuted = 0xFF919191, accent = 0xFFC6C6C6, dialog = 0xFF1B1B1B,
                 divider = 0xFF464646, scrim = 0x99000000, gameBackdrop = 0xFF000000,
                 padFill = PAD_KEY, padStroke = PAD_EDGE, padLabel = PAD_LABEL, dark = true,
+                toolbar = 0xFF1B1B1B, onToolbar = 0xFFE2E2E2,
             ),
         )
 
         /** True black surfaces for OLED screens; our design, same structure as [Night]. */
         val Amoled = PcTheme(
             Night.colors.copy(
-                surface = 0xFF000000, dialog = 0xFF121212, divider = 0xFF2E2E2E, onSurfaceMuted = 0xFF9A9A9A,
+                surface = 0xFF000000, dialog = 0xFF121212, divider = 0xFF2E2E2E, onSurfaceMuted = 0xFF9A9A9A, toolbar = 0xFF000000,
             ),
         )
 
@@ -106,6 +107,7 @@ class PcTheme private constructor(override val colors: ThemeColors) : ThemeMode 
                 onSurfaceStrong = 0xFF000000, onSurfaceMuted = 0xFF5C5C5C, accent = 0xFF464646, dialog = 0xFFFFFFFF,
                 divider = 0xFFD0D0D0, scrim = 0x66000000, gameBackdrop = 0xFF000000,
                 padFill = PAD_KEY, padStroke = PAD_EDGE, padLabel = PAD_LABEL, dark = false,
+                toolbar = 0xFFF2F2F2, onToolbar = 0xFF1B1B1B,
             ),
         )
 
@@ -127,7 +129,7 @@ class PcTheme private constructor(override val colors: ThemeColors) : ThemeMode 
             return PcTheme(
                 base.copy(
                     primary = w.primary, onPrimary = w.onPrimary, surface = w.surface, onSurface = w.onSurface,
-                    accent = w.primary, dialog = w.container, dark = dark,
+                    accent = w.primary, dialog = w.container, dark = dark, toolbar = w.surface, onToolbar = w.onSurface,
                 ),
             )
         }

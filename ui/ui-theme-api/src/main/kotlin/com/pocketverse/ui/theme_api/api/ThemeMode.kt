@@ -37,6 +37,12 @@ data class ThemeColors(
     val padLabel: Long,
     /** True when [surface] is dark, so the system bars and text defaults follow. */
     val dark: Boolean,
+    /** The library's top bar and its text. Most modes colour the bar with [primary]; the PC mode keeps it on the surface. */
+    val toolbar: Long = primary,
+    val onToolbar: Long = onPrimary,
+    /** A side drawer and its text, for modes whose chrome has one. */
+    val drawer: Long = surface,
+    val onDrawer: Long = onSurface,
 )
 
 /** Text sizes in sp. */

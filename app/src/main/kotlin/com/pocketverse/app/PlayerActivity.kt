@@ -93,8 +93,12 @@ class PlayerActivity : ComponentActivity() {
         player.start()
         controller = player
 
+        // The game plays in its platform's mode, with the pad opacity from the settings (global, or this game's own).
+        val appSettings = com.pocketverse.feature.settings.api.SettingsStore(File(filesDir, "settings.json")).load()
+        val effective = com.pocketverse.feature.settings.api.GameOverridesStore(File(gameFolder.root, "settings.json")).load().applyTo(appSettings)
+        val mode = ThemeSelection.forPlatform(this, record.platform, appSettings).withPadOpacity(effective.padOpacityPercent)
         setContent {
-            MaterialTheme {
+            com.pocketverse.ui.theme_api.api.PocketverseTheme(mode, accessibility = appSettings.accessibility) {
                 PlayerScreen(
                     player,
                     onClose = ::endSession,

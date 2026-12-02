@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import com.pocketverse.core.model.api.Platform
+import com.pocketverse.ui.theme_api.api.PocketTheme
 import com.pocketverse.engine.api.api.PadState
 import com.pocketverse.engine.api.api.ScreenLayout
 import com.pocketverse.engine.api.api.StateResult
@@ -89,6 +90,10 @@ object PlayerTags {
 }
 
 private val PadInk = Color.White
+
+/** The pad's line colour: the active mode's label colour, or white when there is no theme. */
+@Composable
+private fun padInk(): Color = PocketTheme.modeOrNull?.let { Color(it.colors.padLabel.toInt()) } ?: PadInk
 private const val AUTOSAVE_INTERVAL_MS = 60_000L
 private const val PAD_OPACITY = 0.5f // the installed MelonDS default for soft-input opacity
 
@@ -166,11 +171,13 @@ private fun GameWithPad(controller: PlayerController, engine: EngineRuntime) {
 
 @Composable
 private fun PadOverlay(layout: PadLayout, pad: PadState, onMenu: () -> Unit, onTouch: ((Float, Float, Boolean) -> Unit)?, modifier: Modifier) {
+    val ink = padInk()
+    val opacity = PocketTheme.modeOrNull?.padOpacity ?: PAD_OPACITY
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val menu by rememberUpdatedState(onMenu)
     Canvas(
-        modifier.alpha(PAD_OPACITY).pointerInput(layout) {
+        modifier.alpha(opacity).pointerInput(layout) {
             var menuDown = false
             var touching = false
             awaitPointerEventScope {
@@ -215,16 +222,16 @@ private fun PadOverlay(layout: PadLayout, pad: PadState, onMenu: () -> Unit, onT
             when (c.kind) {
                 PadKind.DPAD -> {
                     val arm = size.width / 3f
-                    drawRoundRect(PadInk, Offset(topLeft.x + arm, topLeft.y), Size(arm, size.height), CornerRadius(arm / 4f), style = Stroke(3f * d / 2f))
-                    drawRoundRect(PadInk, Offset(topLeft.x, topLeft.y + arm), Size(size.width, arm), CornerRadius(arm / 4f), style = Stroke(3f * d / 2f))
+                    drawRoundRect(ink, Offset(topLeft.x + arm, topLeft.y), Size(arm, size.height), CornerRadius(arm / 4f), style = Stroke(3f * d / 2f))
+                    drawRoundRect(ink, Offset(topLeft.x, topLeft.y + arm), Size(size.width, arm), CornerRadius(arm / 4f), style = Stroke(3f * d / 2f))
                 }
                 PadKind.ROUND, PadKind.MENU -> {
-                    drawCircle(PadInk, radius = size.width / 2f, center = topLeft + Offset(size.width / 2f, size.height / 2f), style = Stroke(3f * d / 2f))
-                    label(measurer, c.label, topLeft, size, d)
+                    drawCircle(ink, radius = size.width / 2f, center = topLeft + Offset(size.width / 2f, size.height / 2f), style = Stroke(3f * d / 2f))
+                    label(measurer, c.label, topLeft, size, d, ink)
                 }
                 PadKind.SHOULDER -> {
-                    drawRoundRect(PadInk, topLeft, size, CornerRadius(size.width / 5f), style = Stroke(3f * d / 2f))
-                    label(measurer, c.label, topLeft, size, d)
+                    drawRoundRect(ink, topLeft, size, CornerRadius(size.width / 5f), style = Stroke(3f * d / 2f))
+                    label(measurer, c.label, topLeft, size, d, ink)
                 }
             }
         }
@@ -237,9 +244,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.label(
     topLeft: Offset,
     size: Size,
     density: Float,
+    ink: Color,
 ) {
     if (text.isEmpty()) return
-    val style = TextStyle(color = PadInk, fontSize = if (text.length > 2) 9.sp else 14.sp)
+    val style = TextStyle(color = ink, fontSize = if (text.length > 2) 9.sp else 14.sp)
     val laid = measurer.measure(text, style)
     drawText(laid, topLeft = topLeft + Offset((size.width - laid.size.width) / 2f, (size.height - laid.size.height) / 2f))
 }
