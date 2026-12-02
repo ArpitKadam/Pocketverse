@@ -35,6 +35,8 @@ data class GamePaths(
      * open BIOS.
      */
     val system: File = File(engine, "system"),
+    /** Pictures the player took, `<game>/screenshots`. Written by the app, never by the engine's own code. */
+    val screenshots: File = File(save.parentFile ?: save, "screenshots"),
 )
 
 data class EngineLaunchRequest(
@@ -148,6 +150,15 @@ interface EngineRuntime : AutoCloseable {
 
     /** Arranges the two screens of a dual-screen game ([EngineCapabilities.dualScreen]). May be called at any time. */
     fun setScreenLayout(layout: ScreenLayout) = Unit
+
+    /** Emulation speed: 1 is normal, 2 is double and so on. Engines that cannot change it ignore this. */
+    fun setSpeed(multiplier: Int) = Unit
+
+    /**
+     * Writes the current picture as a PNG at [target]: full size while the game runs, the picture taken at pause
+     * (smaller) while it is paused. The file may appear a moment after this returns.
+     */
+    fun captureScreenshot(target: File): StateResult = StateResult.Failed("This game cannot take screenshots.")
 
     /**
      * The drawing surface. On Android this is an `android.view.View`; `engine-api` is a plain Kotlin module

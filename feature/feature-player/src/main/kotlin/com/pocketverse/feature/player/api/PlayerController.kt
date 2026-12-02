@@ -44,7 +44,7 @@ class PlayerController(
     /** Runs a block on the main thread. Engines report "ready" from another thread; the contract is main-thread only. */
     private val onMain: (() -> Unit) -> Unit = { block -> Handler(Looper.getMainLooper()).post(block) },
 ) {
-    val slots = StateSlots(request.paths)
+    val slots = StateSlots(request.paths, if (request.game.platform == Platform.GBA) GBA_SLOTS else StateSlot.COUNT)
     val platform: Platform get() = request.game.platform
     private var autoTried = false
 
@@ -115,6 +115,58 @@ class PlayerController(
 
     fun deleteSlot(slot: StateSlot) = slots.delete(slot)
 
+    /** Where the player's own pad layouts are kept, `<game>/controls`. */
+    val controlsDir: java.io.File get() = java.io.File(request.paths.save.parentFile ?: request.paths.save, "controls")
+
+    private val _editing = MutableStateFlow(false)
+
+    /** True while the player is moving the pad's controls; the pad does not play meanwhile. */
+    val editingControls: StateFlow<Boolean> = _editing.asStateFlow()
+
+    /** Closes the menu and opens the layout editor. */
+    fun startEditingControls() {
+        closeMenu()
+        _editing.value = true
+    }
+
+    fun finishEditingControls() { _editing.value = false }
+
+    private val _notice = MutableStateFlow<String?>(null)
+
+    /** A short message for the screen ("Quick saved"), or null. The screen calls [clearNotice] after showing it. */
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    fun clearNotice() { _notice.value = null }
+
+    fun quickSave() {
+        _notice.value = when (val r = saveSlot(StateSlot.Quick)) { StateResult.Done -> "Quick saved"; is StateResult.Failed -> r.message }
+    }
+
+    fun quickLoad() {
+        _notice.value = when (val r = loadSlot(StateSlot.Quick)) { StateResult.Done -> "Quick loaded"; is StateResult.Failed -> r.message }
+    }
+
+    private val _fastForward = MutableStateFlow(false)
+
+    /** True while the game runs at double speed. */
+    val fastForward: StateFlow<Boolean> = _fastForward.asStateFlow()
+
+    fun toggleFastForward() {
+        val on = !_fastForward.value
+        engine?.setSpeed(if (on) FAST_SPEED else 1)
+        _fastForward.value = on
+    }
+
+    /** Saves the picture into the game's `screenshots/` folder, named by the time. */
+    fun screenshot(now: java.time.LocalDateTime = java.time.LocalDateTime.now()) {
+        val e = engine ?: return
+        val name = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(now) + ".png"
+        _notice.value = when (val r = e.captureScreenshot(java.io.File(request.paths.screenshots, name))) {
+            StateResult.Done -> "Screenshot saved"
+            is StateResult.Failed -> r.message
+        }
+    }
+
     /**
      * Writes the automatic resume state. Called when leaving the game, when the app goes to the background, and
      * every minute while playing, so a crash or a killed app costs at most a minute of play.
@@ -151,6 +203,7 @@ class PlayerController(
         old.close()
         _engine.value = null
         autoTried = true // a fresh start must not load the resume state
+        _fastForward.value = false
         hostPaused = false
         launch()
     }
@@ -190,3 +243,7 @@ class PlayerController(
         return result
     }
 }
+
+/** The GBA has seven numbered slots beside the quick slot; the fast-forward button runs at double speed (`PHASE6_ANSWERS.md`). */
+private const val GBA_SLOTS = 7
+private const val FAST_SPEED = 2

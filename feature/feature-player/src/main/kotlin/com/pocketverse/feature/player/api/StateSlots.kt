@@ -30,7 +30,8 @@ data class SlotInfo(val slot: StateSlot, val file: File, val thumbnail: File?, v
     val isEmpty: Boolean get() = savedAtMillis == null
 }
 
-class StateSlots(private val paths: GamePaths) {
+/** [numbered] is how many numbered slots the platform has: 7 for the GBA, 8 for the DS (`PHASE6_ANSWERS.md`). The quick slot is always separate. */
+class StateSlots(private val paths: GamePaths, val numbered: Int = StateSlot.COUNT) {
     fun file(slot: StateSlot): File = File(if (slot == StateSlot.Auto) paths.autostate else paths.state, slot.id + ".state")
 
     private fun thumbnailFile(slot: StateSlot): File = File(file(slot).parentFile, slot.id + ".png")
@@ -42,8 +43,8 @@ class StateSlots(private val paths: GamePaths) {
         return SlotInfo(slot, f, thumb, saved)
     }
 
-    /** The slots the player picks from, in order: quick, then 1 to [StateSlot.COUNT]. */
-    fun list(): List<SlotInfo> = listOf(StateSlot.Quick).plus((1..StateSlot.COUNT).map { StateSlot.Numbered(it) }).map(::info)
+    /** The slots the player picks from, in order: quick, then 1 to [numbered]. */
+    fun list(): List<SlotInfo> = listOf(StateSlot.Quick).plus((1..numbered).map { StateSlot.Numbered(it) }).map(::info)
 
     fun delete(slot: StateSlot) {
         file(slot).delete()

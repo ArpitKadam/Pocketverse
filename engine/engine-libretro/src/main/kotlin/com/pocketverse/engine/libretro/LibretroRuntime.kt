@@ -166,6 +166,25 @@ internal class LibretroRuntime(
         StateResult.Failed("The state could not be saved: ${e.message}")
     }
 
+    override fun setSpeed(multiplier: Int) {
+        retro?.frameSpeed = multiplier.coerceIn(1, 16)
+    }
+
+    override fun captureScreenshot(target: File): StateResult = if (!ready) NOT_READY else try {
+        if (lifecycle.state == EngineState.RUNNING) {
+            Thumbnail.capture(activeView(), target, maxWidth = Int.MAX_VALUE)
+            StateResult.Done
+        } else if (lastFrame?.isFile == true) {
+            target.parentFile?.mkdirs()
+            lastFrame!!.copyTo(target, overwrite = true)
+            StateResult.Done
+        } else {
+            StateResult.Failed("There is no picture to save yet.")
+        }
+    } catch (e: Exception) {
+        StateResult.Failed("The screenshot could not be saved: ${e.message}")
+    }
+
     override fun loadState(source: File): StateResult = if (!ready) NOT_READY else try {
         if (!source.isFile) {
             StateResult.Failed("That state no longer exists.")

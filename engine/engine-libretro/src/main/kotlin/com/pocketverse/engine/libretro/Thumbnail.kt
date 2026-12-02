@@ -27,8 +27,8 @@ internal object Thumbnail {
      * Starts a copy of the current picture and returns at once; the PNG appears at [target] a moment later, written
      * on a helper thread. For a running game. Call on the main thread.
      */
-    fun capture(view: SurfaceView, target: File) {
-        val request = prepare(view) ?: return
+    fun capture(view: SurfaceView, target: File, maxWidth: Int = MAX_WIDTH) {
+        val request = prepare(view, maxWidth) ?: return
         PixelCopy.request(
             view,
             request.bitmap,
@@ -72,12 +72,12 @@ internal object Thumbnail {
         }
     }
 
-    private fun prepare(view: SurfaceView): Request? {
+    private fun prepare(view: SurfaceView, maxWidth: Int = MAX_WIDTH): Request? {
         if (view.width <= 0 || view.height <= 0 || !view.holder.surface.isValid) {
             Log.w(TAG, "no thumbnail: view ${view.width}x${view.height}, surface valid=${view.holder.surface.isValid}")
             return null
         }
-        val width = minOf(view.width, MAX_WIDTH)
+        val width = minOf(view.width, maxWidth)
         val height = (view.height.toLong() * width / view.width).toInt().coerceAtLeast(1)
         return Request(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888), HandlerThread("pv-thumbnail").apply { start() })
     }

@@ -25,6 +25,7 @@ import java.util.Date
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,16 @@ object PlayerTags {
     const val MENU = "player_menu"
     const val MENU_RESUME = "player_menu_resume"
     const val MENU_RESET = "player_menu_reset"
+    const val MENU_SCREENSHOT = "player_menu_screenshot"
+    const val MENU_EDIT = "player_menu_edit_controls"
+    const val RESET_CONFIRM = "player_reset_confirm"
+    const val RESET_CANCEL = "player_reset_cancel"
+    const val ACTION_QUICK_SAVE = "player_action_quick_save"
+    const val ACTION_QUICK_LOAD = "player_action_quick_load"
+    const val ACTION_FAST = "player_action_fast"
+    const val NOTICE = "player_notice"
+    const val EDIT_DONE = "player_edit_done"
+    const val EDIT_RESET = "player_edit_reset"
     const val MENU_EXIT = "player_menu_exit"
     const val MENU_SAVE = "player_menu_save"
     const val MENU_LOAD = "player_menu_load"
@@ -93,7 +104,10 @@ private val PadInk = Color.White
 
 /** The pad's line colour: the active mode's label colour, or white when there is no theme. */
 @Composable
-private fun padInk(): Color = PocketTheme.modeOrNull?.let { Color(it.colors.padLabel.toInt()) } ?: PadInk
+private fun padInk(): Color = PocketTheme.modeOrNull?.let { m ->
+    // The brighter of the mode's stroke and label colours, so the lines read on the black game backdrop in every mode.
+    listOf(m.colors.padStroke, m.colors.padLabel).maxBy { c -> ((c shr 16) and 0xFF) + ((c shr 8) and 0xFF) + (c and 0xFF) }.let { Color(it.toInt()) }
+} ?: PadInk
 private const val AUTOSAVE_INTERVAL_MS = 60_000L
 private const val PAD_OPACITY = 0.5f // the installed MelonDS default for soft-input opacity
 
@@ -150,6 +164,11 @@ private fun GameWithPad(controller: PlayerController, engine: EngineRuntime) {
         }
         val pad = remember(engine) { PadState { button, pressed -> engine.setButton(button, pressed) } }
         val view = remember(engine) { engine.view as View }
+        // The player's own tweaks to the default layout, per game and orientation.
+        val store = remember(controller) { PadOverridesStore(controller.controlsDir) }
+        var overrides by remember(layout.landscape) { mutableStateOf(store.load(layout.landscape)) }
+        val editing by controller.editingControls.collectAsStateWithLifecycle()
+        val shown = remember(layout, overrides) { layout.withOverrides(overrides) }
 
         // The picture. The engine keeps its own aspect ratio inside this box.
         AndroidView(
@@ -159,13 +178,98 @@ private fun GameWithPad(controller: PlayerController, engine: EngineRuntime) {
                 .offset(layout.screen.left.dp, layout.screen.top.dp)
                 .size(layout.screen.width.dp, layout.screen.height.dp),
         )
-        PadOverlay(
-            layout,
-            pad,
-            onMenu = controller::openMenu,
-            onTouch = if (engine.capabilities.dualScreen) engine::setTouch else null,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (editing) {
+            PadEditor(
+                layout = shown,
+                overrides = overrides,
+                onChange = { overrides = it },
+                onReset = { overrides = PadOverrides() },
+                onDone = { store.save(layout.landscape, overrides); controller.finishEditingControls() },
+            )
+        } else {
+            PadOverlay(
+                shown,
+                pad,
+                onMenu = controller::openMenu,
+                onTouch = if (engine.capabilities.dualScreen) engine::setTouch else null,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (controller.platform == Platform.GBA) ActionRow(controller, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
+        }
+    }
+}
+
+/** The GBA's action row (`UI_SPEC_GBA.md` S9): quick save, quick load, fast forward, and a short message. */
+@Composable
+private fun ActionRow(controller: PlayerController, modifier: Modifier) {
+    val notice by controller.notice.collectAsStateWithLifecycle()
+    val fast by controller.fastForward.collectAsStateWithLifecycle()
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(1200)
+            controller.clearNotice()
+        }
+    }
+    val ink = padInk()
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.alpha(0.7f)) {
+            TextButton(onClick = controller::quickSave, modifier = Modifier.testTag(PlayerTags.ACTION_QUICK_SAVE)) { Text("▼", color = ink) }
+            TextButton(onClick = controller::quickLoad, modifier = Modifier.testTag(PlayerTags.ACTION_QUICK_LOAD)) { Text("▲", color = ink) }
+            TextButton(onClick = controller::toggleFastForward, modifier = Modifier.testTag(PlayerTags.ACTION_FAST)) { Text(if (fast) "2x ▶▶" else "▶▶", color = ink) }
+        }
+        notice?.let { Text(it, color = Color.White, modifier = Modifier.background(Color(0x99000000)).padding(horizontal = 12.dp, vertical = 4.dp).testTag(PlayerTags.NOTICE)) }
+    }
+}
+
+/**
+ * Moves and resizes the pad's controls: drag a control to move it, then use the slider to make it bigger or smaller.
+ * Done keeps the layout for this game and orientation; Reset goes back to the default.
+ */
+@Composable
+private fun PadEditor(layout: PadLayout, overrides: PadOverrides, onChange: (PadOverrides) -> Unit, onReset: () -> Unit, onDone: () -> Unit) {
+    val density = LocalDensity.current
+    var selected by remember { mutableStateOf<String?>(null) }
+    val current by rememberUpdatedState(layout)
+    val tweaks by rememberUpdatedState(overrides)
+    val change by rememberUpdatedState(onChange)
+    val ink = padInk()
+    Box(Modifier.fillMaxSize().background(Color(0x99000000))) {
+        androidx.compose.foundation.Canvas(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { at ->
+                        val x = at.x / density.density
+                        val y = at.y / density.density
+                        selected = current.controls
+                            .minByOrNull { c -> (c.box.centerX - x) * (c.box.centerX - x) + (c.box.centerY - y) * (c.box.centerY - y) }?.key
+                    },
+                ) { pointer, drag ->
+                    pointer.consume()
+                    selected?.let { k -> change(tweaks.moved(k, drag.x / density.density, drag.y / density.density)) }
+                }
+            },
+        ) {
+            val d = density.density
+            for (c in current.controls) {
+                val on = c.key == selected
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(if (on) 5f else 3f)
+                drawRoundRect(if (on) Color(0xFFFFD54F) else ink, Offset(c.box.left * d, c.box.top * d), Size(c.box.width * d, c.box.height * d), CornerRadius(12f), style = stroke)
+            }
+        }
+        Row(Modifier.align(Alignment.TopCenter).background(Color(0xCC000000)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Drag", color = Color.White, maxLines = 1)
+            val key = selected
+            val scale = key?.let { overrides.tweaks[it]?.scale } ?: 1f
+            androidx.compose.material3.Slider(
+                value = scale,
+                onValueChange = { v -> key?.let { onChange(overrides.scaled(it, v)) } },
+                valueRange = PadOverrides.MIN_SCALE..PadOverrides.MAX_SCALE,
+                enabled = key != null,
+                modifier = Modifier.width(110.dp).padding(horizontal = 4.dp),
+            )
+            TextButton(onClick = onReset, modifier = Modifier.testTag(PlayerTags.EDIT_RESET)) { Text("Reset", color = Color(0xFFD0BCFF), maxLines = 1) }
+            TextButton(onClick = onDone, modifier = Modifier.testTag(PlayerTags.EDIT_DONE)) { Text("Done", color = Color(0xFFD0BCFF), maxLines = 1) }
+        }
     }
 }
 
@@ -256,6 +360,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.label(
 private fun PauseMenu(controller: PlayerController, cheats: (@Composable (onClose: () -> Unit) -> Unit)?) {
     var slotMode by remember { mutableStateOf<SlotMode?>(null) }
     var showCheats by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
     // Structure and sizes follow the installed MelonDS pause dialog: 358 dp wide, 48 dp rows (UI_SPEC_NDS 2.12).
     Dialog(onDismissRequest = { if (slotMode == null) controller.closeMenu() }) {
         Column(Modifier.width(358.dp).background(Color(0xFF424242)).testTag(PlayerTags.MENU)) {
@@ -264,9 +369,20 @@ private fun PauseMenu(controller: PlayerController, cheats: (@Composable (onClos
             MenuRow(stringResource(R.string.player_menu_save), PlayerTags.MENU_SAVE) { slotMode = SlotMode.SAVE }
             MenuRow(stringResource(R.string.player_menu_load), PlayerTags.MENU_LOAD) { slotMode = SlotMode.LOAD }
             if (cheats != null) MenuRow(stringResource(R.string.player_menu_cheats), PlayerTags.MENU_CHEATS) { showCheats = true }
-            MenuRow(stringResource(R.string.player_menu_reset), PlayerTags.MENU_RESET, controller::reset)
+            MenuRow("Screenshot", PlayerTags.MENU_SCREENSHOT) { controller.screenshot(); controller.closeMenu() }
+            MenuRow("Edit controls", PlayerTags.MENU_EDIT, controller::startEditingControls)
+            MenuRow(stringResource(R.string.player_menu_reset), PlayerTags.MENU_RESET) { confirmReset = true }
             MenuRow(stringResource(R.string.player_menu_exit), PlayerTags.MENU_EXIT) { controller.finish() }
         }
+    }
+    if (confirmReset) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Start over?") },
+            text = { Text("The game restarts. Progress you have not saved in the game is lost.") },
+            confirmButton = { TextButton(onClick = { confirmReset = false; controller.reset() }, modifier = Modifier.testTag(PlayerTags.RESET_CONFIRM)) { Text("Reset") } },
+            dismissButton = { TextButton(onClick = { confirmReset = false }, modifier = Modifier.testTag(PlayerTags.RESET_CANCEL)) { Text("Cancel") } },
+        )
     }
     if (showCheats && cheats != null) {
         Dialog(onDismissRequest = { showCheats = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {

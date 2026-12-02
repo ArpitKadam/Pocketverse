@@ -56,6 +56,8 @@ class FakeEngine(override val view: Any, private val loadResult: LoadResult = Lo
     override fun loadState(source: File): StateResult { calls += "load:${source.name}"; return loadStateResult }
     override fun setButton(button: PadButton, pressed: Boolean) { buttons += button to pressed }
     override fun setTouch(x: Float, y: Float, pressed: Boolean) = Unit
+    override fun setSpeed(multiplier: Int) { calls += "speed:$multiplier" }
+    override fun captureScreenshot(target: File): StateResult { calls += "shot:${target.parentFile?.name}/${target.name}"; return StateResult.Done }
     override fun stop(reason: ExitReason): EngineResult { calls += "stop"; lifecycle.move(EngineState.STOPPED); return EngineResult(reason, 1234) }
     override fun close() { calls += "close"; if (lifecycle.state != EngineState.CLOSED) lifecycle.move(EngineState.CLOSED) }
 }
