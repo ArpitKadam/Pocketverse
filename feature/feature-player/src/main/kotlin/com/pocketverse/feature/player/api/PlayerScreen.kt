@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import com.pocketverse.engine.api.api.EngineRuntime
 import androidx.compose.runtime.getValue
@@ -88,6 +89,19 @@ object PlayerTags {
     const val EDIT_DONE = "player_edit_done"
     const val EDIT_RESET = "player_edit_reset"
     const val MENU_EXIT = "player_menu_exit"
+    const val MENU_CONTROLLER = "player_menu_controller"
+    const val MENU_SPEED = "player_menu_speed"
+    const val EXIT_SAVE = "player_exit_save"
+    const val EXIT_DONT_SAVE = "player_exit_dont_save"
+    const val EXIT_CANCEL = "player_exit_cancel"
+    const val CONTROLLER_DIALOG = "player_controller_dialog"
+    const val CONTROLLER_OK = "player_controller_ok"
+    const val CONTROLLER_HIDE = "player_controller_hide"
+    const val CONTROLLER_TURBO_A = "player_controller_turbo_a"
+    const val CONTROLLER_TURBO_B = "player_controller_turbo_b"
+    const val CONTROLLER_LATCH = "player_controller_latch"
+    const val SPEED_DIALOG = "player_speed_dialog"
+    const val SPEED_PREFIX = "player_speed_"
     const val MENU_SAVE = "player_menu_save"
     const val MENU_LOAD = "player_menu_load"
     const val MENU_CHEATS = "player_menu_cheats"
@@ -166,7 +180,12 @@ private fun GameWithPad(controller: PlayerController, engine: EngineRuntime, dsS
         LaunchedEffect(engine, layout.sideBySide) {
             engine.setScreenLayout(if (layout.sideBySide) ScreenLayout.SIDE_BY_SIDE else ScreenLayout.STACKED)
         }
-        val pad = remember(engine) { PadState { button, pressed -> engine.setButton(button, pressed) } }
+        val options by controller.options.collectAsStateWithLifecycle()
+        val filter = remember(engine) { ButtonFilter { button, pressed -> engine.setButton(button, pressed) } }
+        SideEffect { filter.options = options }
+        // Autofire beats about 12 times a second.
+        LaunchedEffect(options.anyTurbo) { var on = false; while (options.anyTurbo) { on = !on; filter.tick(on); delay(40) } }
+        val pad = remember(filter) { PadState { button, pressed -> filter.set(button, pressed) } }
         val view = remember(engine) { engine.view as View }
         // The player's own tweaks to the default layout, per game and orientation.
         val store = remember(controller) { PadOverridesStore(controller.controlsDir) }
@@ -190,7 +209,7 @@ private fun GameWithPad(controller: PlayerController, engine: EngineRuntime, dsS
                 onReset = { overrides = PadOverrides() },
                 onDone = { store.save(layout.landscape, overrides); controller.finishEditingControls() },
             )
-        } else {
+        } else if (!(options.hidePad && controller.platform == Platform.GBA)) {
             PadOverlay(
                 shown,
                 pad,
@@ -198,6 +217,8 @@ private fun GameWithPad(controller: PlayerController, engine: EngineRuntime, dsS
                 onTouch = if (engine.capabilities.dualScreen) engine::setTouch else null,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+        if (!editing) {
             if (controller.platform == Platform.GBA) ActionRow(controller, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
             if (controller.platform == Platform.GBA) GbaHud(Modifier.align(Alignment.BottomCenter).fillMaxWidth())
         }
@@ -366,6 +387,9 @@ private fun PauseMenu(controller: PlayerController, cheats: (@Composable (onClos
     var slotMode by remember { mutableStateOf<SlotMode?>(null) }
     var showCheats by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmExit by remember { mutableStateOf(false) }
+    var showController by remember { mutableStateOf(false) }
+    var showSpeed by remember { mutableStateOf(false) }
     // Structure and sizes follow the installed MelonDS pause dialog: 358 dp wide, 48 dp rows (UI_SPEC_NDS 2.12).
     Dialog(onDismissRequest = { if (slotMode == null) controller.closeMenu() }) {
         Column(Modifier.width(358.dp).background(Color(0xFF424242)).verticalScroll(rememberScrollState()).testTag(PlayerTags.MENU)) {
@@ -376,8 +400,10 @@ private fun PauseMenu(controller: PlayerController, cheats: (@Composable (onClos
             if (cheats != null) MenuRow(stringResource(R.string.player_menu_cheats), PlayerTags.MENU_CHEATS) { showCheats = true }
             MenuRow("Screenshot", PlayerTags.MENU_SCREENSHOT) { controller.screenshot(); controller.closeMenu() }
             MenuRow("Edit controls", PlayerTags.MENU_EDIT, controller::startEditingControls)
+            if (controller.platform == Platform.GBA) MenuRow("Controller settings", PlayerTags.MENU_CONTROLLER) { showController = true }
+            MenuRow("Speed", PlayerTags.MENU_SPEED) { showSpeed = true }
             MenuRow(stringResource(R.string.player_menu_reset), PlayerTags.MENU_RESET) { confirmReset = true }
-            MenuRow(stringResource(R.string.player_menu_exit), PlayerTags.MENU_EXIT) { controller.finish() }
+            MenuRow(stringResource(R.string.player_menu_exit), PlayerTags.MENU_EXIT) { confirmExit = true }
         }
     }
     if (confirmReset) {
@@ -389,6 +415,22 @@ private fun PauseMenu(controller: PlayerController, cheats: (@Composable (onClos
             dismissButton = { TextButton(onClick = { confirmReset = false }, modifier = Modifier.testTag(PlayerTags.RESET_CANCEL)) { Text("Cancel") } },
         )
     }
+    if (confirmExit) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("Leave the game?") },
+            text = { Text("Save where you are so the game resumes here next time?\n\nPlay time: ${formatPlayTime(controller.sessionMillis())}") },
+            confirmButton = { TextButton(onClick = { confirmExit = false; controller.finish() }, modifier = Modifier.testTag(PlayerTags.EXIT_SAVE)) { Text("Save") } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { confirmExit = false; controller.finish(saveResume = false) }, modifier = Modifier.testTag(PlayerTags.EXIT_DONT_SAVE)) { Text("Don't save") }
+                    TextButton(onClick = { confirmExit = false }, modifier = Modifier.testTag(PlayerTags.EXIT_CANCEL)) { Text("Cancel") }
+                }
+            },
+        )
+    }
+    if (showController) ControllerDialog(controller) { showController = false }
+    if (showSpeed) SpeedDialog(controller) { showSpeed = false }
     if (showCheats && cheats != null) {
         Dialog(onDismissRequest = { showCheats = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color(0xFF303030)).testTag(PlayerTags.CHEATS)) { cheats { showCheats = false } }
@@ -496,6 +538,47 @@ private fun FailureDialog(message: String, onOk: () -> Unit) {
             Text(message, color = Color.White, modifier = Modifier.padding(top = 12.dp))
             TextButton(onClick = onOk, modifier = Modifier.align(Alignment.End).testTag(PlayerTags.FAILED_OK)) {
                 Text(stringResource(R.string.player_failed_ok))
+            }
+        }
+    }
+}
+
+/** The GBA reference's Controller Settings (S16): four check rows. */
+@Composable
+private fun ControllerDialog(controller: PlayerController, onClose: () -> Unit) {
+    val options by controller.options.collectAsStateWithLifecycle()
+    Dialog(onDismissRequest = onClose) {
+        Column(Modifier.width(358.dp).background(Color(0xFF424242)).testTag(PlayerTags.CONTROLLER_DIALOG)) {
+            Text("Controller settings", color = Color.White, modifier = Modifier.padding(24.dp, 16.dp))
+            CheckRow("Hide virtual pad", options.hidePad, PlayerTags.CONTROLLER_HIDE) { controller.setOptions(options.copy(hidePad = it)) }
+            CheckRow("Button A autofire", options.turboA, PlayerTags.CONTROLLER_TURBO_A) { controller.setOptions(options.copy(turboA = it)) }
+            CheckRow("Button B autofire", options.turboB, PlayerTags.CONTROLLER_TURBO_B) { controller.setOptions(options.copy(turboB = it)) }
+            CheckRow("L and R stay held until tapped again", options.latchShoulders, PlayerTags.CONTROLLER_LATCH) { controller.setOptions(options.copy(latchShoulders = it)) }
+            TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End).padding(8.dp).testTag(PlayerTags.CONTROLLER_OK)) { Text("OK") }
+        }
+    }
+}
+
+@Composable
+private fun CheckRow(text: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(48.dp).clickable { onChange(!checked) }.testTag(tag).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Checkbox(checked, null)
+        Text(text, color = Color.White, modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+/** The GBA reference's Speed dialog (S17). The reference also offers x0.25 and x0.5; the emulator core here only speeds up. */
+@Composable
+private fun SpeedDialog(controller: PlayerController, onClose: () -> Unit) {
+    val speed by controller.speed.collectAsStateWithLifecycle()
+    Dialog(onDismissRequest = onClose) {
+        Column(Modifier.width(358.dp).background(Color(0xFF424242)).testTag(PlayerTags.SPEED_DIALOG)) {
+            Text("Speed", color = Color.White, modifier = Modifier.padding(24.dp, 16.dp))
+            listOf(1, 2, 4, 8, 16).forEach { x ->
+                Row(Modifier.fillMaxWidth().height(48.dp).clickable { controller.setSpeed(x); onClose() }.testTag(PlayerTags.SPEED_PREFIX + x).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(speed == x, null)
+                    Text("x$x" + if (x == 1) " (default)" else "", color = Color.White, modifier = Modifier.padding(start = 12.dp))
+                }
             }
         }
     }

@@ -4,4 +4,7 @@
     <string name="script_menu_resume">Resume</string>
     <string name="script_menu_cheats">Cheats</string>
     <string name="script_menu_exit">Exit game</string>
+    <string name="script_exit_confirm">Do you want to close the game?</string>
+    <string name="script_exit_no">No</string>
+    <string name="script_exit_yes">Yes</string>
 </resources>

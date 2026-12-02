@@ -66,7 +66,7 @@ private fun RunningDialog(progress: ImportProgress?, onCancel: () -> Unit) {
         title = { Text(stringResource(R.string.import_running_title)) },
         text = {
             Column {
-                Text(phaseText(progress))
+                Text(phaseText(progress) + if (progress != null && progress.bytesTotal > 0) " " + (progress.bytesDone * 100 / progress.bytesTotal).coerceIn(0, 100) + "%" else "")
                 if (progress != null && progress.bytesTotal > 0) {
                     LinearProgressIndicator(
                         progress = { (progress.bytesDone.toFloat() / progress.bytesTotal).coerceIn(0f, 1f) },

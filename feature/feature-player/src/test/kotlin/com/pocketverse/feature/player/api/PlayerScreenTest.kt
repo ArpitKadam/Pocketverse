@@ -64,9 +64,47 @@ class PlayerScreenTest {
         compose.setContent { PlayerScreen(c, onClose = { closed++ }) }
         compose.runOnIdle { c.openMenu() }
         compose.onNodeWithTag(PlayerTags.MENU_EXIT).performClick()
+        compose.onNodeWithTag(PlayerTags.EXIT_SAVE).performClick()
         compose.waitForIdle()
         assertEquals(1, closed)
         assertEquals(true, "stop" in e.calls)
+        assertEquals(true, e.calls.any { it.startsWith("save:") })
+    }
+
+    @Test
+    fun `exit without saving leaves no resume state`() {
+        val (c, e) = controller()
+        var closed = 0
+        compose.setContent { PlayerScreen(c, onClose = { closed++ }) }
+        compose.runOnIdle { c.openMenu() }
+        compose.onNodeWithTag(PlayerTags.MENU_EXIT).performClick()
+        compose.onNodeWithTag(PlayerTags.EXIT_DONT_SAVE).performClick()
+        compose.waitForIdle()
+        assertEquals(1, closed)
+        assertEquals(true, e.calls.none { it.startsWith("save:") })
+    }
+
+    @Test
+    fun `cancelling the exit dialog keeps playing in the menu`() {
+        val (c, e) = controller()
+        compose.setContent { PlayerScreen(c, onClose = {}) }
+        compose.runOnIdle { c.openMenu() }
+        compose.onNodeWithTag(PlayerTags.MENU_EXIT).performClick()
+        compose.onNodeWithTag(PlayerTags.EXIT_CANCEL).performClick()
+        compose.waitForIdle()
+        assertEquals(true, "stop" !in e.calls)
+        compose.onNodeWithTag(PlayerTags.MENU).assertExists()
+    }
+
+    @Test
+    fun `the speed dialog sets the speed`() {
+        val (c, e) = controller()
+        compose.setContent { PlayerScreen(c, onClose = {}) }
+        compose.runOnIdle { c.openMenu() }
+        compose.onNodeWithTag(PlayerTags.MENU_SPEED).performClick()
+        compose.onNodeWithTag(PlayerTags.SPEED_PREFIX + 4).performClick()
+        compose.waitForIdle()
+        assertEquals(true, "speed:4" in e.calls)
     }
 
     @Test

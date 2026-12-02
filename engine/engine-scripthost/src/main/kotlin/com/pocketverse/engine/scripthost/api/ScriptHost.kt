@@ -46,6 +46,15 @@ class ScriptHost(
         menu.visibility = if (menuOpen) View.VISIBLE else View.GONE
     }
 
+    /** Asks before closing, as the reference's plugins do: the game's unsaved progress is lost. */
+    private fun confirmExit() {
+        android.app.AlertDialog.Builder(activity)
+            .setMessage(R.string.script_exit_confirm)
+            .setNegativeButton(R.string.script_exit_no, null)
+            .setPositiveButton(R.string.script_exit_yes) { _, _ -> onExit() }
+            .show()
+    }
+
     private fun onPadButton(button: PadButton, down: Boolean) {
         ScriptKeys.keyCode(button)?.let { sendKey(it, down) }
     }
@@ -74,7 +83,7 @@ class ScriptHost(
             }
             addView(Button(activity).apply {
                 text = activity.getString(R.string.script_menu_exit)
-                setOnClickListener { onExit() }
+                setOnClickListener { confirmExit() }
             })
         }
         return FrameLayout(activity).apply {

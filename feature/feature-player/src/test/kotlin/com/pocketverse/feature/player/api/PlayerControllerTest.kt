@@ -36,6 +36,38 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun `leaving without saving skips the resume state but still stops the engine`() {
+        val (c, e) = started()
+        c.finish(saveResume = false)
+        assertTrue(e.calls.none { it.startsWith("save:") })
+        assertTrue("stop" in e.calls)
+    }
+
+    @Test
+    fun `leaving normally writes the resume state`() {
+        val (c, e) = started()
+        c.finish()
+        assertTrue(e.calls.any { it.startsWith("save:") })
+    }
+
+    @Test
+    fun `a chosen speed reaches the engine and fast forward follows it`() {
+        val (c, e) = started()
+        c.setSpeed(8)
+        assertEquals(8, c.speed.value)
+        assertTrue(c.fastForward.value)
+        c.setSpeed(1)
+        assertEquals(listOf("speed:8", "speed:1"), e.calls.filter { it.startsWith("speed") })
+        assertEquals(false, c.fastForward.value)
+    }
+
+    @Test
+    fun `session time counts from the start`() {
+        val (c, _) = started()
+        assertTrue(c.sessionMillis(System.currentTimeMillis() + 5_000) >= 5_000)
+    }
+
+    @Test
     fun `start loads, starts and plays`() {
         val (c, e) = started()
         assertEquals(PlayerUiState.Playing, c.state.value)

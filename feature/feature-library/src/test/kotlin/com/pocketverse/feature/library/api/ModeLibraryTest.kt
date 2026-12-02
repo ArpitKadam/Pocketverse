@@ -60,4 +60,21 @@ class ModeLibraryTest {
         assertEquals("Ren'Py", subtitle(game(Platform.RENPY)))
         assertEquals("GBA · 7 min played", subtitle(game(Platform.GBA).copy(launchCount = 2, playTimeSeconds = 420)))
     }
+
+    @Test
+    fun `script games can be renamed and given a cover and cartridge games cannot`() {
+        val a = all.copy(onRename = {}, onSetCover = {})
+        assertTrue(gameActions(game(Platform.RENPY), a) {}.map { it.label }.containsAll(listOf("Rename…", "Set cover…")))
+        assertTrue(gameActions(game(Platform.GBA), a) {}.none { it.label == "Rename…" || it.label == "Set cover…" })
+    }
+
+    @Test
+    fun `details list play time, launches and dates in plain words`() {
+        val zone = java.time.ZoneOffset.UTC
+        val fresh = game(Platform.NDS).copy(importedAt = Instant.parse("2026-03-05T10:00:00Z"))
+        assertEquals(listOf("Play time" to "0 min", "Played" to "Never", "Last played" to "Never", "Added" to "5 Mar 2026"), detailRows(fresh, zone))
+        val played = fresh.copy(playTimeSeconds = 3_900, launchCount = 3, lastPlayedAt = Instant.parse("2026-04-01T12:00:00Z"))
+        assertEquals(listOf("Play time" to "1 h 05 min", "Played" to "3 times", "Last played" to "1 Apr 2026", "Added" to "5 Mar 2026"), detailRows(played, zone))
+        assertEquals("1 time", detailRows(played.copy(launchCount = 1), zone)[1].second)
+    }
 }

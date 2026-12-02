@@ -66,8 +66,21 @@ class PlayerController(
 
     fun start() {
         if (engine != null) return
+        startedAt = System.currentTimeMillis()
         launch()
     }
+
+    private var startedAt = 0L
+
+    /** Wall-clock time since the game was started, for the exit dialog. */
+    fun sessionMillis(now: Long = System.currentTimeMillis()): Long = if (startedAt == 0L) 0L else now - startedAt
+
+    private val _options = MutableStateFlow(ControllerOptions())
+
+    /** The pad toggles chosen in Controller settings. They last for this session. */
+    val options: StateFlow<ControllerOptions> = _options.asStateFlow()
+
+    fun setOptions(value: ControllerOptions) { _options.value = value }
 
     private fun launch() {
         if (!provider.supports(request.game.engine)) {
@@ -148,14 +161,21 @@ class PlayerController(
 
     private val _fastForward = MutableStateFlow(false)
 
-    /** True while the game runs at double speed. */
+    private val _speed = MutableStateFlow(1)
+
+    /** The emulation speed chosen: 1, 2, 4, 8 or 16 times normal. */
+    val speed: StateFlow<Int> = _speed.asStateFlow()
+
+    /** True while the game runs faster than normal. */
     val fastForward: StateFlow<Boolean> = _fastForward.asStateFlow()
 
-    fun toggleFastForward() {
-        val on = !_fastForward.value
-        engine?.setSpeed(if (on) FAST_SPEED else 1)
-        _fastForward.value = on
+    fun setSpeed(multiplier: Int) {
+        engine?.setSpeed(multiplier)
+        _speed.value = multiplier
+        _fastForward.value = multiplier > 1
     }
+
+    fun toggleFastForward() = setSpeed(if (_speed.value > 1) 1 else FAST_SPEED)
 
     /** Saves the picture into the game's `screenshots/` folder, named by the time. */
     fun screenshot(now: java.time.LocalDateTime = java.time.LocalDateTime.now()) {
@@ -203,6 +223,7 @@ class PlayerController(
         old.close()
         _engine.value = null
         autoTried = true // a fresh start must not load the resume state
+        _speed.value = 1
         _fastForward.value = false
         hostPaused = false
         launch()
@@ -224,12 +245,15 @@ class PlayerController(
         if (_state.value == PlayerUiState.Playing && e.lifecycle.state == EngineState.PAUSED) e.resume()
     }
 
-    /** Ends the session: saves, stops and releases the engine. Returns how it went, or null if it never started. */
-    fun finish(reason: ExitReason = ExitReason.USER_QUIT): EngineResult? {
+    /**
+     * Ends the session: saves, stops and releases the engine. Returns how it went, or null if it never started.
+     * [saveResume] false skips the automatic resume state (the game's own save is still written by the core).
+     */
+    fun finish(reason: ExitReason = ExitReason.USER_QUIT, saveResume: Boolean = true): EngineResult? {
         result?.let { return it }
         val e = engine
         if (e != null) {
-            autosave()
+            if (saveResume) autosave()
             val last = if (e.lifecycle.isActive) e.stop(reason) else null
             result = when {
                 last != null -> EngineResult(last.reason, last.playTimeMillis + carriedMillis, last.message)

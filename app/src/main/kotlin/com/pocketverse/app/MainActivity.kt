@@ -105,6 +105,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // A cover: the player picks a picture; it is shrunk and kept as the game's own art/cover.png.
+    private var coverFor: String? = null
+    private var refreshLibrary: () -> Unit = {}
+    private val pickCover = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val name = coverFor ?: return@registerForActivityResult
+        coverFor = null
+        val folder = (application as PocketverseApp).library.getOrNull()?.folder(name)
+        if (uri == null || folder == null) return@registerForActivityResult
+        background(null) {
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            if (bytes != null) android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bytes == null || bounds.outWidth <= 0) { toast("That file is not a picture."); return@background }
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 512) sample *= 2
+            val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            if (bitmap == null) { toast("That picture could not be read."); return@background }
+            val target = File(folder.root, "art/cover.png").apply { parentFile?.mkdirs() }
+            target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            runOnUiThread { refreshLibrary() }
+        }
+    }
+
     // Old saves: the player picks files from John GBA Lite, MelonDS or JoiPlay; they are copied in, never moved.
     private var migrating: String? = null
     private val pickOldSaves = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
@@ -202,6 +225,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var pathDialog by remember { mutableStateOf<String?>(null) }
+            var renaming by remember { mutableStateOf<com.pocketverse.core.database.api.GameEntry?>(null) }
             var settings by remember { mutableStateOf(settingsStore.load()) }
             var screen by remember { mutableStateOf<Screen>(Screen.Home) }
             // The library keeps its own orientation, whatever a game did (it only ever follows this setting).
@@ -264,6 +288,10 @@ class MainActivity : ComponentActivity() {
                                 onImportFolder = { pickFolder.launch(null) },
                                 onSettings = { screen = Screen.Settings(shown) },
                                 onRefresh = libraryVm::refresh,
+                                onRename = { renaming = it },
+                                onSetCover = { coverFor = it.folderName; pickCover.launch(arrayOf("image/*")) },
+                                appVersion = appVersion,
+                                coverOf = { g -> library.getOrNull()?.folder(g.folderName)?.root?.let { r -> listOf("art/cover.png", "autostate/auto.png", "engine/last-frame.png").map { File(r, it) }.firstOrNull { it.isFile } } },
                                 onHome = { screen = Screen.Home },
                                 onOpenFolder = { pathDialog = library.getOrNull()?.folder(it.folderName)?.root?.path },
                                 onExport = { exporting = it.folderName; createPackage.launch(it.title.replace(Regex("[^A-Za-z0-9 ._-]"), "_") + ".pocketverse.zip") },
@@ -291,6 +319,27 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    }
+                    androidx.compose.runtime.SideEffect { refreshLibrary = libraryVm::refresh }
+                    renaming?.let { game ->
+                        var text by remember(game.folderName) { mutableStateOf(game.title) }
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { renaming = null },
+                            title = { androidx.compose.material3.Text("Rename") },
+                            text = { androidx.compose.material3.OutlinedTextField(text, { text = it }, singleLine = true) },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(
+                                    enabled = text.isNotBlank(),
+                                    onClick = {
+                                        val folder = library.getOrNull()?.folder(game.folderName)
+                                        val title = text.trim()
+                                        renaming = null
+                                        if (folder != null) background(null) { folder.writeMeta(folder.readMeta().copy(title = title)); runOnUiThread { libraryVm.refresh() } }
+                                    },
+                                ) { androidx.compose.material3.Text("Rename") }
+                            },
+                            dismissButton = { androidx.compose.material3.TextButton(onClick = { renaming = null }) { androidx.compose.material3.Text("Cancel") } },
+                        )
                     }
                     pathDialog?.let { p ->
                         androidx.compose.material3.AlertDialog(
