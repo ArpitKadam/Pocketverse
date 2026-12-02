@@ -2,7 +2,7 @@
 
 One Android app for `.gba`, `.nds` and `.exe`-style (RPG Maker XP/VX/VX Ace and Ren'Py) games: one library, one import flow, one save, state and cheat system, and three looks (GBA, NDS, PC) that recreate the apps they replace. Offline, no accounts, no ads. Pocketverse includes no games and no console BIOS; you import your own.
 
-**Status: early alpha (0.1.0).** Phases 0 to 6 are built; it is not signed off. Read `docs/KNOWN_LIMITATIONS.md` before relying on it, and `docs/design/PARITY.md` for what is still missing against the reference apps.
+**Status: early alpha (0.1.1).** Phases 0 to 6 are built; it is not signed off. Read `docs/KNOWN_LIMITATIONS.md` before relying on it, and `docs/design/PARITY.md` for what is still missing against the reference apps.
 
 ## What it does
 
@@ -14,7 +14,7 @@ One Android app for `.gba`, `.nds` and `.exe`-style (RPG Maker XP/VX/VX Ace and 
 
 ## Install (Android)
 
-Download `Pocketverse-0.1.0-debug.apk` from the latest release and install it (arm64 phones, Android 8 or newer). It is signed with a debug key, so it is an alpha for testing, not a store build. Put your own games in through the Import button; for the optional DS boot files see Settings.
+Download `Pocketverse-0.1.1-debug.apk` from the latest release and install it (arm64 phones, Android 8 or newer). It is signed with a debug key, so it is an alpha for testing, not a store build. Put your own games in through the Import button; for the optional DS boot files see Settings.
 
 ## Build
 
