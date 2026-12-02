@@ -355,6 +355,7 @@ private fun GameDetails(game: GameEntry, a: LibraryActions, onBack: () -> Unit, 
                 onClick = { a.onPlay(game) },
                 shape = RoundedCornerShape(mode.shapes.buttonRadiusDp.dp),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag(LibraryTags.PLAY),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.background),
             ) { Text("PLAY") }
             items.forEach { i ->
                 TextButton(onClick = i.run, modifier = Modifier.fillMaxWidth().testTag(i.tag)) {

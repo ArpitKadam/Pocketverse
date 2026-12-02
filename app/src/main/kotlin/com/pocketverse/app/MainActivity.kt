@@ -55,6 +55,23 @@ class MainActivity : ComponentActivity() {
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let { importViewModel?.controller?.start(ImportRequest.File(it)) }
     }
+    // DS boot files: the player's own dumps, copied into <library>/.system (never bundled).
+    private var bootMessage by mutableStateOf<String?>(null)
+    private var bootVersion by mutableStateOf(0)
+    private val pickBootFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        val lib = (application as PocketverseApp).library.getOrNull() ?: return@registerForActivityResult
+        val files = com.pocketverse.feature.settings.api.BootFiles(File(lib.root, ".system"))
+        bootMessage = uris.joinToString(" ") { uri ->
+            val name = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                files.import(name, bytes).message
+            } catch (e: java.io.IOException) {
+                "$name could not be read."
+            }
+        }.ifEmpty { null }
+        bootVersion++
+    }
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         uri?.let { importViewModel?.controller?.start(ImportRequest.Folder(it)) }
     }
@@ -147,7 +164,13 @@ class MainActivity : ComponentActivity() {
                         )
                         is Screen.Settings -> {
                             val controller = remember(here) { SettingsController(settingsStore) { settings = it } }
-                            SettingsScreen(controller, ThemeSelection.gbaOptions, ThemeSelection.pcOptions, onClose = { screen = here.from }, versionText = appVersion)
+                            val libRoot = library.getOrNull()?.root
+                            val boot = libRoot?.let { root ->
+                                // Re-read after each import (bootVersion changes).
+                                val statuses = remember(bootVersion) { com.pocketverse.feature.settings.api.BootFiles(File(root, ".system")).status() }
+                                com.pocketverse.feature.settings.api.BootFilesSection(statuses, bootMessage) { pickBootFiles.launch(arrayOf("*/*")) }
+                            }
+                            SettingsScreen(controller, ThemeSelection.gbaOptions, ThemeSelection.pcOptions, onClose = { screen = here.from }, versionText = appVersion, bootFiles = boot)
                         }
                         is Screen.GameSettings -> {
                             val folder = library.getOrNull()?.folder(here.folderName)

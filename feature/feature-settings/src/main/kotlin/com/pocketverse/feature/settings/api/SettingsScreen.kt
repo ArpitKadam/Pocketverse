@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketverse.core.model.api.UiOrientation
 
+/** What the settings screen shows about the DS boot files, and how to add some. */
+data class BootFilesSection(val statuses: List<BootFileStatus>, val message: String?, val onPick: () -> Unit)
+
 /** A pick in a list of looks: [swatch] is the colour shown (`0xAARRGGBB`). */
 data class ChoiceOption(val id: String, val label: String, val swatch: Long)
 
@@ -49,6 +52,10 @@ object SettingsTags {
     fun gba(id: String) = "settings_gba_$id"
     fun pc(id: String) = "settings_pc_$id"
     fun orientation(o: UiOrientation) = "settings_orientation_${o.id}"
+    fun dsLayout(id: String) = "settings_ds_layout_$id"
+    fun bootFile(f: BootFile) = "settings_boot_${f.name.lowercase()}"
+    const val BOOT_ADD = "settings_boot_add"
+    const val BOOT_MESSAGE = "settings_boot_message"
 }
 
 /**
@@ -65,6 +72,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     title: String? = null,
     versionText: String = "",
+    /** The DS boot files section: what is in place, and the action that picks files to add. Null hides it. */
+    bootFiles: BootFilesSection? = null,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
     val s = state.global
@@ -87,6 +96,28 @@ fun SettingsScreen(
             }
             PadOpacity(controller, state)
             if (!controller.isGameScreen) {
+                Section("DS screens") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("side" to "Side by side", "stacked" to "Stacked", "auto" to "Automatic").forEach { (id, label) ->
+                            val on = s.dsLayout == id
+                            TextButton(
+                                onClick = { controller.setDsLayout(id) },
+                                modifier = Modifier.testTag(SettingsTags.dsLayout(id)).border(1.dp, if (on) MaterialTheme.colorScheme.secondary else Color.Transparent, MaterialTheme.shapes.small),
+                            ) { Text(label, color = if (on) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground) }
+                        }
+                    }
+                    Text("Automatic stacks the screens when the phone is upright and puts them side by side when it is turned.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (bootFiles != null) {
+                    Section("DS boot files") {
+                        bootFiles.statuses.forEach { st ->
+                            Text((if (st.present) "✓ " else "– ") + st.file.label + (if (st.present) "" else " (not added)"), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(SettingsTags.bootFile(st.file)))
+                        }
+                        TextButton(onClick = bootFiles.onPick, modifier = Modifier.testTag(SettingsTags.BOOT_ADD)) { Text("Add your dumps…", color = MaterialTheme.colorScheme.secondary) }
+                        bootFiles.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(SettingsTags.BOOT_MESSAGE)) }
+                        Text("Optional. Without them games use the built-in open BIOS. Pocketverse includes none of these files; use your own dumps.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 Section("Library orientation") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(UiOrientation.AUTO to "Automatic", UiOrientation.PORTRAIT to "Portrait", UiOrientation.LANDSCAPE to "Landscape").forEach { (o, label) ->

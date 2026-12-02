@@ -56,6 +56,8 @@ class SettingsController(
 
     fun setLibraryOrientation(o: UiOrientation) = updateGlobal { it.copy(libraryOrientation = o) }
 
+    fun setDsLayout(id: String) = updateGlobal { it.copy(dsLayout = id) }
+
     private fun updateGlobal(change: (AppSettings) -> AppSettings) {
         val next = change(_state.value.global)
         store.save(next)

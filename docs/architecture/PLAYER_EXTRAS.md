@@ -27,3 +27,14 @@ The quick-load button is the up arrow and the fast-forward button the double arr
 - **The DS** got the shared parts (Screenshot, Edit controls, Reset confirm) but was not run on the phone in this task; the DS pad editor has not been tried with two screens or sideways.
 - **The editor** has move and resize only. No presets, no per-resolution layouts (the reference's "layouts by resolution"), no snap grid, and no gamepad or keyboard use of the editor.
 - **Screenshot while paused** is the small pause picture, not full size.
+
+# NDS extras (P6-8)
+
+- **Control placement.** The installed MelonDS placement was already what `PadLayouts.nds` uses (the owner's "My Layout", percentages from `UI_SPEC_NDS.md` 6.1); unchanged.
+- **Screens side by side.** A new setting, "DS screens": Side by side (the default, the owner's choice), Stacked, or Automatic (stacked upright, side by side sideways, as before). `PadLayouts.nds(..., screens)` takes `DsScreens`; `PadLayout.sideBySide` tells the engine which arrangement to draw. Upright with side by side the two screens share the top strip (8:3), so each is small; that is the setting's price.
+- **Boot files.** Settings has "DS boot files": a tick per file (ARM7 BIOS, ARM9 BIOS, firmware) and "Add your dumps…", which opens Android's file picker (several files at once), tells each file by its size (16,384, 4,096 and 131,072 / 262,144 / 524,288 bytes) and copies it into `<library>/.system` under the right name. A file of any other size is refused with a message. Nothing is bundled; the files are optional.
+- **DSiWare manager: not built.** The bundled melonDS core does have a DSi mode, but it needs DSi BIOS, firmware and NAND dumps (`dsi_*` files) and installing DSiWare means writing into that NAND with a tool we do not have. This is its own task (an investigation first); recorded in `KNOWN_LIMITATIONS.md`.
+
+Verified: `NdsLayoutTest` (4) for the arrangements and the unchanged control placement; `BootFilesTest` (4) for identification by size, import and refusal, a wrong-size file not counting as present, and the stored layout setting. On the phone: NDS from the home screen opened the game's details first (PLAY, Settings, Delete), PLAY ran the game (side by side, the phone was sideways), the Settings screen showed the DS screens choice and the boot files with their ticks. Not seen on the phone: side by side with the phone upright, the picker and an import (the owner's files are already in place), and Stacked.
+
+Found and fixed during the check: the pause menu (now nine rows) was taller than a sideways screen, so it scrolls; the PLAY button was almost invisible in NDS grey, so it uses the accent colour; the NDS picture on the home screen overflowed its card when sideways.

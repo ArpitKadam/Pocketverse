@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -74,7 +77,7 @@ private fun Entrance(e: HomeEntry, onOpen: (LibraryKind) -> Unit, modifier: Modi
             .testTag(HomeTags.entrance(e.kind)),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Canvas(Modifier.size(88.dp)) {
+            Canvas(Modifier.heightIn(max = 88.dp).fillMaxHeight(0.72f).aspectRatio(1f)) {
                 when (e.kind) {
                     LibraryKind.GBA -> drawHandheld(accent)
                     LibraryKind.NDS -> drawDualScreen(accent)

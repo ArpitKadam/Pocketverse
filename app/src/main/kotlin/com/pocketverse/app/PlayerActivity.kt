@@ -103,6 +103,7 @@ class PlayerActivity : ComponentActivity() {
                     player,
                     onClose = ::endSession,
                     cheats = if (cheats != null && backend != null) { onClose -> CheatsScreen(cheats, backend, onClose) } else null,
+                    dsScreens = when (appSettings.dsLayout) { "stacked" -> com.pocketverse.feature.player.api.DsScreens.STACKED; "auto" -> com.pocketverse.feature.player.api.DsScreens.AUTO; else -> com.pocketverse.feature.player.api.DsScreens.SIDE_BY_SIDE },
                 )
             }
         }

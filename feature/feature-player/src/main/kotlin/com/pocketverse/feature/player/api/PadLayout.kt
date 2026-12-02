@@ -15,11 +15,14 @@ data class DpBox(val left: Float, val top: Float, val width: Float, val height: 
 
 enum class PadKind { DPAD, ROUND, SHOULDER, MENU }
 
+/** How a DS game's two screens are arranged: by the phone's rotation, or always one way (the owner's choice is side by side). */
+enum class DsScreens { AUTO, SIDE_BY_SIDE, STACKED }
+
 /** One on-screen control. [button] is null for the cross (it yields up to two buttons) and for the menu button. */
 data class PadControl(val kind: PadKind, val box: DpBox, val button: PadButton?, val label: String = "")
 
 /** Where the game picture goes and where each control sits, for one screen size. All values in dp. */
-data class PadLayout(val screen: DpBox, val controls: List<PadControl>, val landscape: Boolean = false) {
+data class PadLayout(val screen: DpBox, val controls: List<PadControl>, val landscape: Boolean = false, val sideBySide: Boolean = landscape) {
     /** Buttons held by a finger at ([x], [y]). The cross can give two (a diagonal). */
     fun buttonsAt(x: Float, y: Float): Set<PadButton> {
         val buttons = controls
@@ -81,16 +84,18 @@ object PadLayouts {
      * Same pad plus X and Y. The picture is the core's two screens: stacked when upright, side by side when sideways
      * (the core's own arrangements, so not the 66/34 split of the MelonDS app; see UI_SPEC_NDS section 5).
      */
-    fun nds(widthDp: Float, heightDp: Float, topInset: Float = 0f): PadLayout = build(widthDp, heightDp, topInset, ds = true)
+    fun nds(widthDp: Float, heightDp: Float, topInset: Float = 0f, screens: DsScreens = DsScreens.AUTO): PadLayout =
+        build(widthDp, heightDp, topInset, ds = true, screens = screens)
 
-    private fun build(w: Float, h: Float, topInset: Float, ds: Boolean): PadLayout =
-        if (w > h) landscape(w, h, ds) else portrait(w, h, topInset, ds)
+    private fun build(w: Float, h: Float, topInset: Float, ds: Boolean, screens: DsScreens = DsScreens.AUTO): PadLayout =
+        if (w > h) landscape(w, h, ds, screens) else portrait(w, h, topInset, ds, screens)
 
-    private fun portrait(w: Float, h: Float, topInset: Float, ds: Boolean): PadLayout {
+    private fun portrait(w: Float, h: Float, topInset: Float, ds: Boolean, screens: DsScreens): PadLayout {
         fun x(pct: Float) = pct / 100f * w
         fun y(pct: Float) = pct / 100f * h
         // Percent origins are from the observed 720x1600 screenshot (UI_SPEC_NDS section 6.1).
-        val screen = DpBox(0f, topInset, w, if (ds) w / DS_STACKED_RATIO else w / GBA_RATIO)
+        val side = ds && screens == DsScreens.SIDE_BY_SIDE
+        val screen = DpBox(0f, topInset, w, if (side) w / DS_SIDE_RATIO else if (ds) w / DS_STACKED_RATIO else w / GBA_RATIO)
         val controls = mutableListOf(
             PadControl(PadKind.SHOULDER, DpBox(x(0f), y(72.3f), 50f, 50f), PadButton.L, "L"),
             PadControl(PadKind.SHOULDER, DpBox(x(87.9f), y(72.3f), 50f, 50f), PadButton.R, "R"),
@@ -105,15 +110,19 @@ object PadLayouts {
             controls += PadControl(PadKind.ROUND, DpBox(x(70.1f), y(79.8f), 43f, 43f), PadButton.X, "X")
             controls += PadControl(PadKind.ROUND, DpBox(x(59.6f), y(84.7f), 43f, 43f), PadButton.Y, "Y")
         }
-        return PadLayout(screen, controls, landscape = false)
+        return PadLayout(screen, controls, landscape = false, sideBySide = side)
     }
 
-    private fun landscape(w: Float, h: Float, ds: Boolean): PadLayout {
+    private fun landscape(w: Float, h: Float, ds: Boolean, screens: DsScreens): PadLayout {
         // Reference is 1600x720 px = 914.3 x 411.4 dp (addendum A.3). Left items keep their dp offset from the left
         // edge, right items from the right edge, bottom items from the bottom edge.
         fun fromRight(refX: Float) = w - (REF_H - refX)
         fun fromBottom(refY: Float) = h - (REF_W - refY)
-        val screen = if (ds) {
+        val stacked = ds && screens == DsScreens.STACKED
+        val screen = if (stacked) {
+            val width = h * DS_STACKED_RATIO
+            DpBox((w - width) / 2f, 0f, width, h)
+        } else if (ds) {
             val width = minOf(w, h * DS_SIDE_RATIO)
             DpBox((w - width) / 2f, 0f, width, width / DS_SIDE_RATIO)
         } else {
@@ -136,6 +145,6 @@ object PadLayouts {
             controls += PadControl(PadKind.ROUND, DpBox(diamondLeft + 138f / 2f - 21.5f, diamondTop, 43f, 43f), PadButton.X, "X")
             controls += PadControl(PadKind.ROUND, DpBox(diamondLeft, diamondTop + 138f / 2f - 21.5f, 43f, 43f), PadButton.Y, "Y")
         }
-        return PadLayout(screen, controls, landscape = true)
+        return PadLayout(screen, controls, landscape = true, sideBySide = !stacked)
     }
 }

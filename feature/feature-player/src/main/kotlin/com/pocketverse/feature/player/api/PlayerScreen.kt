@@ -122,6 +122,8 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     /** The cheat screen, supplied by the host so this module does not depend on the cheat features; null hides the menu row. */
     cheats: (@Composable (onClose: () -> Unit) -> Unit)? = null,
+    /** How a DS game's screens are laid out. */
+    dsScreens: DsScreens = DsScreens.AUTO,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
@@ -140,7 +142,7 @@ fun PlayerScreen(
     Box(modifier.fillMaxSize().background(Color.Black)) {
         val engine by controller.engineFlow.collectAsStateWithLifecycle()
         // A new engine (after Reset) has a new view: key the whole game layer on it.
-        engine?.let { e -> key(e) { GameWithPad(controller, e) } }
+        engine?.let { e -> key(e) { GameWithPad(controller, e, dsScreens) } }
         when (val s = state) {
             PlayerUiState.Menu -> PauseMenu(controller, cheats)
             is PlayerUiState.Failed -> FailureDialog(s.message, onOk = { controller.finish() })
@@ -150,17 +152,17 @@ fun PlayerScreen(
 }
 
 @Composable
-private fun GameWithPad(controller: PlayerController, engine: EngineRuntime) {
+private fun GameWithPad(controller: PlayerController, engine: EngineRuntime, dsScreens: DsScreens) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val cutout = with(density) { WindowInsets.displayCutout.getTop(density).toDp().value }
         val isDs = controller.platform == Platform.NDS
-        val layout = remember(maxWidth, maxHeight, cutout, isDs) {
-            if (isDs) PadLayouts.nds(maxWidth.value, maxHeight.value, cutout) else PadLayouts.gba(maxWidth.value, maxHeight.value, cutout)
+        val layout = remember(maxWidth, maxHeight, cutout, isDs, dsScreens) {
+            if (isDs) PadLayouts.nds(maxWidth.value, maxHeight.value, cutout, dsScreens) else PadLayouts.gba(maxWidth.value, maxHeight.value, cutout)
         }
         // Two screens: stacked when upright, side by side when sideways.
-        LaunchedEffect(engine, layout.landscape) {
-            engine.setScreenLayout(if (layout.landscape) ScreenLayout.SIDE_BY_SIDE else ScreenLayout.STACKED)
+        LaunchedEffect(engine, layout.sideBySide) {
+            engine.setScreenLayout(if (layout.sideBySide) ScreenLayout.SIDE_BY_SIDE else ScreenLayout.STACKED)
         }
         val pad = remember(engine) { PadState { button, pressed -> engine.setButton(button, pressed) } }
         val view = remember(engine) { engine.view as View }
@@ -363,7 +365,7 @@ private fun PauseMenu(controller: PlayerController, cheats: (@Composable (onClos
     var confirmReset by remember { mutableStateOf(false) }
     // Structure and sizes follow the installed MelonDS pause dialog: 358 dp wide, 48 dp rows (UI_SPEC_NDS 2.12).
     Dialog(onDismissRequest = { if (slotMode == null) controller.closeMenu() }) {
-        Column(Modifier.width(358.dp).background(Color(0xFF424242)).testTag(PlayerTags.MENU)) {
+        Column(Modifier.width(358.dp).background(Color(0xFF424242)).verticalScroll(rememberScrollState()).testTag(PlayerTags.MENU)) {
             Text(stringResource(R.string.player_menu_title), color = Color.White, modifier = Modifier.padding(24.dp, 16.dp))
             MenuRow(stringResource(R.string.player_menu_resume), PlayerTags.MENU_RESUME, controller::closeMenu)
             MenuRow(stringResource(R.string.player_menu_save), PlayerTags.MENU_SAVE) { slotMode = SlotMode.SAVE }

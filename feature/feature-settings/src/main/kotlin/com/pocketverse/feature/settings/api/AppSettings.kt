@@ -25,6 +25,8 @@ data class AppSettings(
     val gbaVariant: String = "amber",
     val pcTheme: String = "night",
     val libraryOrientation: UiOrientation = UiOrientation.AUTO,
+    /** How a DS game's two screens are laid out: `side` (the owner's choice, default), `stacked`, or `auto` (stacked upright, side by side sideways). */
+    val dsLayout: String = "side",
 ) {
     companion object {
         const val DEFAULT_PAD_OPACITY = 50
@@ -66,6 +68,7 @@ class SettingsStore(private val file: File) {
                 put("gbaVariant", s.gbaVariant)
                 put("pcTheme", s.pcTheme)
                 put("libraryOrientation", s.libraryOrientation.id)
+                put("dsLayout", s.dsLayout)
             },
         ) + "\n"
 
@@ -81,6 +84,7 @@ class SettingsStore(private val file: File) {
                 gbaVariant = str("gbaVariant") ?: d.gbaVariant,
                 pcTheme = str("pcTheme") ?: d.pcTheme,
                 libraryOrientation = UiOrientation.fromId(str("libraryOrientation") ?: "") ?: d.libraryOrientation,
+                dsLayout = str("dsLayout")?.takeIf { it in setOf("side", "stacked", "auto") } ?: d.dsLayout,
             )
         }
     }
