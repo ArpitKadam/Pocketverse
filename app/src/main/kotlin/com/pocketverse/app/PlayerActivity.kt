@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.app
 
+import com.pocketverse.core.model.api.Platform
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -50,6 +51,13 @@ class PlayerActivity : ComponentActivity() {
             gameFolder.readMeta()
         } catch (e: Exception) {
             Log.w(TAG, "cannot read ${gameFolder.name}", e)
+            finish()
+            return
+        }
+
+        if (record.platform == Platform.RPGMAKER_MV) {
+            // Deferred (docs/architecture/MV_DECISION.md): say so plainly instead of an emulator error.
+            android.widget.Toast.makeText(this, R.string.unsupported_rpgmaker_mv, android.widget.Toast.LENGTH_LONG).show()
             finish()
             return
         }
