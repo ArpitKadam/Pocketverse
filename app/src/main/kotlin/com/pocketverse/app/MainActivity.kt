@@ -107,7 +107,8 @@ class MainActivity : ComponentActivity() {
 
     // A cover: the player picks a picture; it is shrunk and kept as the game's own art/cover.png.
     private var coverFor: String? = null
-    private var refreshLibrary: () -> Unit = {}
+    /** Bumped when a cover is saved; the cover lookup reads it, so the cards that show covers redraw. */
+    private var coverTick by androidx.compose.runtime.mutableIntStateOf(0)
     private val pickCover = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val name = coverFor ?: return@registerForActivityResult
         coverFor = null
@@ -124,7 +125,7 @@ class MainActivity : ComponentActivity() {
             if (bitmap == null) { toast("That picture could not be read."); return@background }
             val target = File(folder.root, "art/cover.png").apply { parentFile?.mkdirs() }
             target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            runOnUiThread { refreshLibrary() }
+            runOnUiThread { coverTick++ }
         }
     }
 
@@ -291,7 +292,7 @@ class MainActivity : ComponentActivity() {
                                 onRename = { renaming = it },
                                 onSetCover = { coverFor = it.folderName; pickCover.launch(arrayOf("image/*")) },
                                 appVersion = appVersion,
-                                coverOf = { g -> library.getOrNull()?.folder(g.folderName)?.root?.let { r -> listOf("art/cover.png", "autostate/auto.png", "engine/last-frame.png").map { File(r, it) }.firstOrNull { it.isFile } } },
+                                coverOf = { g -> coverTick; library.getOrNull()?.folder(g.folderName)?.root?.let { r -> listOf("art/cover.png", "autostate/auto.png", "engine/last-frame.png").map { File(r, it) }.firstOrNull { it.isFile } } },
                                 onHome = { screen = Screen.Home },
                                 onOpenFolder = { pathDialog = library.getOrNull()?.folder(it.folderName)?.root?.path },
                                 onExport = { exporting = it.folderName; createPackage.launch(it.title.replace(Regex("[^A-Za-z0-9 ._-]"), "_") + ".pocketverse.zip") },
@@ -320,7 +321,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     }
-                    androidx.compose.runtime.SideEffect { refreshLibrary = libraryVm::refresh }
                     renaming?.let { game ->
                         var text by remember(game.folderName) { mutableStateOf(game.title) }
                         androidx.compose.material3.AlertDialog(
