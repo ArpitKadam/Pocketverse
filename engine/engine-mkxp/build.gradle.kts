@@ -15,6 +15,7 @@ dependencies {
     api(project(":engine:engine-api"))
     implementation(project(":engine:engine-scripthost"))
     implementation(project(":engine:engine-compat"))
+    implementation(project(":cheats:cheats-script"))
 
     testImplementation(libs.junit4)
 }

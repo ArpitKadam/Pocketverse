@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.engine.mkxp.api
 
+import com.pocketverse.cheats.script.api.ScriptCheatProtocol
+import com.pocketverse.cheats.script.api.ScriptEngine
+import com.pocketverse.cheats.script.api.ScriptPacks
 import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.compat.api.PatchEngine
 import com.pocketverse.engine.compat.api.PatchList
@@ -28,6 +31,7 @@ data class MkxpLaunch(val workDir: File, val configFile: File)
  */
 object MkxpLaunchFiles {
     const val WORK_DIR = "mkxp"
+    const val CHEAT_PACK = "pocketverse_cheats.rb"
 
     /** `rgss1`, `rgss2`, `rgss3` as the importer names them, to mkxp-z's `rgssVersion`; anything else lets mkxp-z decide (0). */
     fun rgssVersion(variant: String?): Int = when (variant) {
@@ -50,7 +54,13 @@ object MkxpLaunchFiles {
         prelude.writeText(WindowsShim.rubyPrelude(WindowsShim.env(userData.path)))
         File(work, "patches.json").writeText(patches.engineJson(PatchEngine.RGSS, gameId))
 
-        val scripts = WindowsShim.preloadScripts.map { File(scriptsDir, it.substringAfterLast('/')).path } + prelude.path
+        // The cheat pack (cheats-script): the saved cheats are published now, so they apply from the first frames.
+        val protocol = ScriptCheatProtocol(paths.engine)
+        protocol.publishSaved(paths.cheats, ScriptEngine.RGSS)
+        val cheatPack = File(work, CHEAT_PACK)
+        cheatPack.writeText(ScriptPacks.rgss(protocol, rgssVersion(variant)))
+
+        val scripts = WindowsShim.preloadScripts.map { File(scriptsDir, it.substringAfterLast('/')).path } + prelude.path + cheatPack.path
         val config = File(work, "mkxp.json")
         config.writeText(Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), configJson(paths.game.path, variant, scripts)) + "\n")
         return MkxpLaunch(work, config)

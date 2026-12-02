@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.pocketverse.engine.mkxp
 
+import com.pocketverse.cheats.script.api.ScriptCheat
+import com.pocketverse.cheats.script.api.ScriptCheatKind
+import com.pocketverse.cheats.script.api.ScriptCheatMode
+import com.pocketverse.cheats.script.api.ScriptCheatStore
 import com.pocketverse.engine.api.api.GamePaths
 import com.pocketverse.engine.compat.api.Patch
 import com.pocketverse.engine.compat.api.PatchEngine
@@ -59,10 +63,22 @@ class MkxpLaunchFilesTest {
         assertFalse(cfg["enableReset"]!!.jsonPrimitive.boolean)
         val scripts = (cfg["preloadScript"] as JsonArray).map { (it as JsonPrimitive).content }
         assertEquals(
-            listOf("ruby_classic_wrap.rb", "mkxp_wrap.rb", "win32_wrap.rb", "prelude.rb"),
+            listOf("ruby_classic_wrap.rb", "mkxp_wrap.rb", "win32_wrap.rb", "prelude.rb", "pocketverse_cheats.rb"),
             scripts.map { it.substringAfterLast('/').substringAfterLast('\\') },
         )
         assertTrue(scripts.take(3).all { it.replace('\\', '/').startsWith("/scripts/") })
+    }
+
+    @Test
+    fun theCheatPackIsWrittenAndTheSavedCheatsArePublished() {
+        val root = tmp.newFolder("g3")
+        val p = paths(root)
+        p.cheats.mkdirs()
+        ScriptCheatStore(p.cheats).save(listOf(ScriptCheat("c1", "Gold", ScriptCheatKind.GOLD, ScriptCheatMode.ONCE, "500", "", true)))
+        val launch = MkxpLaunchFiles.prepare("gid", "rgss1", p, PatchList(emptyList()), File("/scripts"))
+        val pack = File(launch.workDir, MkxpLaunchFiles.CHEAT_PACK).readText()
+        assertTrue(pack.contains("VERSION = 1"))
+        assertEquals("pvcheats\t1\nrevision\t1\ncheat\tc1\tgold\tonce\t500\t\n", File(p.engine, "cheats/commands.txt").readText())
     }
 
     @Test
