@@ -17,6 +17,7 @@ android {
 
 dependencies {
     api(project(":engine:engine-api"))
+    implementation(project(":engine:engine-scripthost"))
     // RenPyFileProvider (part of the official glue) extends FileProvider.
     implementation(libs.androidx.core)
 

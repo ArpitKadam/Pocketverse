@@ -13,6 +13,7 @@ android {
 
 dependencies {
     api(project(":engine:engine-api"))
+    implementation(project(":engine:engine-scripthost"))
     implementation(project(":engine:engine-compat"))
 
     testImplementation(libs.junit4)

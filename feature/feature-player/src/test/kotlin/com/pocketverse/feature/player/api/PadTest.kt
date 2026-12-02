@@ -2,6 +2,7 @@
 package com.pocketverse.feature.player.api
 
 import com.pocketverse.engine.api.api.PadButton
+import com.pocketverse.engine.api.api.PadState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Process
 import android.view.KeyEvent
 import android.window.OnBackInvokedDispatcher
+import com.pocketverse.engine.scripthost.api.ScriptHost
 import com.pocketverse.mkxp.sdl.SDLActivity
 
 /**
@@ -17,6 +18,8 @@ import com.pocketverse.mkxp.sdl.SDLActivity
  * `mkxp.json`; the folder is the one [MkxpLaunchFiles] filled in, passed as [EXTRA_WORK_DIR].
  */
 class MkxpActivity : SDLActivity() {
+    private lateinit var host: ScriptHost
+
     override fun getLibraries(): Array<String> = arrayOf("main")
 
     override fun loadLibraries() {
@@ -26,17 +29,24 @@ class MkxpActivity : SDLActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // mkxp-z ignores the Back key, and a game must be left some way: Back closes the game. From Android 13 (and
-        // always for apps that target 36) Back reaches the app as a callback, not through onBackPressed.
+        host = ScriptHost(this, ::sendKey, onExit = { finish() })
+        host.install()
+        // From Android 13 (and always for apps that target 36) Back reaches the app as a callback, not through
+        // onBackPressed. Back opens the pause menu, whose Exit ends the game.
         if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { finish() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { host.toggleMenu() }
         }
+    }
+
+    /** The pad's presses, as key events for SDL. */
+    private fun sendKey(keyCode: Int, down: Boolean) {
+        if (down) SDLActivity.onNativeKeyDown(keyCode) else SDLActivity.onNativeKeyUp(keyCode)
     }
 
     /** A Back key event (hardware key, three-button bar) would go to SDL as a game key and be swallowed there. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP) finish()
+            if (event.action == KeyEvent.ACTION_UP) host.toggleMenu()
             return true
         }
         return super.dispatchKeyEvent(event)

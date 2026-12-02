@@ -24,7 +24,8 @@ Pocketverse/
 │   ├── engine-mkxp/            Android port of mkxp-z + Ruby shim pack (our own)
 │   ├── engine-renpy/           Ren'Py runtime host (Android packaging approach from the official RAPT)
 │   ├── engine-rpgmv/           MV/MZ WebView host (if chosen)
-│   └── engine-compat/          NEW: shared compatibility data for script engines (patch list schema, Windows environment shim; no path-case index, see COMPAT.md)
+│   ├── engine-compat/          NEW: shared compatibility data for script engines (patch list schema, Windows environment shim; no path-case index, see COMPAT.md)
+│   └── engine-scripthost/      NEW (P5-6): on-screen pad and pause menu drawn inside the script engines' own activities (SCRIPT_HOST_UI.md)
 ├── cheats/
 │   ├── cheats-core/            canonical model, storage, import/export (text, .cht, XML)
 │   ├── cheats-gba/             decoders for raw, GameShark, GSA v3, Action Replay, Code Breaker
@@ -53,6 +54,7 @@ Pocketverse/
 | 9 | `cheats-script` ships **script packs per engine plus a trigger protocol** (global enable flag, one key mapped to a touch button) | the F8 scene pattern in RPG Maker, the developer console in Ren'Py, the JS menu in MV/MZ (Tasks 5-7) |
 | 10 | `feature-import` returns an **explicit rejection reason** for unknown folders | JoiPlay's silent rejection of a Ren'Py folder (Task 6) |
 | 11 | Engines are packaged as **on-demand packs** where possible (dynamic features or asset packs) | JoiPlay plugin sizes: 79 MB (RPG Maker), 47 MB (Ren'Py) |
+| 12 | New module `engine-scripthost` for the pad and pause menu of the script engines | Their SDL view lives in another process, so the host cannot draw over it; the overlay goes inside each engine's activity. `EngineRuntime` cannot represent an out-of-process engine (no frames or state to the host), so the script engines do not implement it. See `SCRIPT_HOST_UI.md` | P5-6 |
 
 ## Candidate dependencies (recommendations, not decisions)
 

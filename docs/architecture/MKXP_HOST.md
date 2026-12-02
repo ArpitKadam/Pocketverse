@@ -62,7 +62,7 @@ A game folder in the library layout with a `Game.ini`, a `Scripts.rxdata` (zlib-
 - **Where a game's own saves go.** mkxp-z changes into `gameFolder`; the test logged `Dir.pwd` as the game's `game/`. A game that writes `Save1.rxdata` relative to the working directory would therefore write into `game/`, against the folder rules (`CLAUDE.md` 7.1). Not solved. Ideas not tried: a generated overlay folder as the working directory with links to `game/`, or a preload hook that redirects save paths into `save/`. It needs a real game that saves.
 - **Patches have no reader.** `patches.json` is written but mkxp-z does not read it; the hook needs a change to mkxp-z's script loading (C++).
 - **Orientation.** The activity asks for sensor landscape; on the phone with rotation locked it opened in portrait (`Device size: 720x1600`). Controls and layout are P5-6.
-- **No pause menu, no on-screen pad, no state or cheats.** Back closes the game; there is nothing else. `capabilities.saveStates` for this engine would be false.
+- **Pad and pause menu** were added in P5-6 (`SCRIPT_HOST_UI.md`): Back opens the menu, Exit game closes the game, and the game keeps running under the menu. No state slots, autostate or cheats; `saveStates` is false for this engine.
 - **Fonts and soundfont.** mkxp-z logged "Primary font not found: Arial" and "No soundfont specified, sound might be mute" (MIDI music needs a soundfont we do not ship).
 - **Only arm64.** The recipe builds one ABI.
 - **Size.** The debug APK is about 52 MB with `libmain.so` (39.6 MB) in it. Delivery as an on-demand pack is a later decision (`MODULE_MAP.md` change 11).

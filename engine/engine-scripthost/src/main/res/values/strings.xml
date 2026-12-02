@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="script_menu_title">Paused</string>
+    <string name="script_menu_resume">Resume</string>
+    <string name="script_menu_exit">Exit game</string>
+</resources>

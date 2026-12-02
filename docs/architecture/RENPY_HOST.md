@@ -63,7 +63,7 @@ The same phone run included the RPG Maker synthetic game (`rgss-test`) with the 
 - **Ren'Py 7 (Python 2) games.** The runtime is 8.5.3 on Python 3.12. Games that ship only 7.x `.rpyc` files may not load. A second runtime would double the size. Not verified.
 - **Saves.** The `save/` redirect is set and the folder was touched, but no save file was seen. Whether the file lands in `save/` and under which name is unconfirmed.
 - **Engine files in the game folder.** Ren'Py writes `game/log.txt`, `.rpyc` files next to the scripts and its own errors into the game's folder. These are not in `save/`. Acceptable for now (`CLAUDE.md` 7.1 allows writes inside the game's own folder), but the layout says the folder should hold only the game.
-- **Back key.** It does not leave a Ren'Py game. Changing that is not a one-line fix: Ren'Py uses Back for rollback. P5-6 decides it with the pause menu.
+- **Back key.** Back opens the pause menu (P5-6, `SCRIPT_HOST_UI.md`), so Ren'Py's own Back (rollback or its game menu) is not reachable. Exit game ends the game.
 - **Private payload.** The script takes only `private.mp3` and `x-renpy` from the APK. We did not check that `private.mp3` contains no game files; the test game was the only game the runtime found.
 - **Audio, video, touch and key mapping.** Nothing was played or tapped inside the game. Ren'Py's own touch and mouse handling is untested here.
 - **Orientation.** Landscape, as requested by the activity. Rotation with a locked phone was not tried.
