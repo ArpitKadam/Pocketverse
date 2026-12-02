@@ -114,13 +114,19 @@ Starting point: the three UI specs in `docs/design/` (owner review of the specs 
 
 | # | Task | Status |
 | --- | --- | --- |
-| P6-1 | `ui-theme-api`: the `ThemeMode` contract (tokens, layout variants, chrome), mode resolution (global default, per-game override, platform default) and a Compose host | done, awaiting review (7 tests; nothing uses it yet; `docs/architecture/THEMES.md`) |
+| P6-1 | `ui-theme-api`: the `ThemeMode` contract (tokens, layout variants, chrome), mode resolution (global default, per-game override, platform default; the global default is replaced by the home screen in P6-5) and a Compose host | done, awaiting review (7 tests; nothing uses it yet; `docs/architecture/THEMES.md`) |
 | P6-2 | `ui-theme-gba`: tokens from `UI_SPEC_GBA.md`, library and chrome variants | done, awaiting review (`GbaTheme` and `GbaTokens`; 6 tests; only the orange variant was measured; not applied to screens until P6-6; `docs/architecture/THEMES.md`) |
 | P6-3 | `ui-theme-nds`: same for `UI_SPEC_NDS.md` | done, awaiting review (`NdsTheme` and `NdsTokens`; 5 tests; text colours proposed not sampled, no light variant; not applied to screens until P6-6; `docs/architecture/THEMES.md`) |
-| P6-4 | `ui-theme-pc`: same for `UI_SPEC_PC.md` | not started |
-| P6-5 | `feature-settings`: global mode, per-game override, accessibility toggle, instant switching | not started |
-| P6-6 | Library, player pad and pause menu rendered through the active mode | not started |
-| P6-7 | Migration of saves from John GBA Lite, MelonDS and JoiPlay into `save/` (copy only) | not started |
-| P6-8 | `docs/design/PARITY.md`, side-by-side check on the phone, font licences, polish | not started |
+| P6-4 | `ui-theme-pc`: same for `UI_SPEC_PC.md`, with the themes System, Wallpaper, Day, Night, Amoled | not started |
+| P6-5 | Home screen with three entrances (GBA, NDS, .exe / PC) that open that kind's library in its mode; remove the global mode idea; `feature-settings` (pad opacity, accessibility, PC themes, per-game override with the dimmed marker, own library orientation) | not started |
+| P6-6 | Library, player pad and pause menu rendered through the active mode (NDS: details first; GBA: action row under the status bar, quick-load up-arrow, 2x fast-forward) | not started |
+| P6-7 | GBA extras: editable pad layouts per game and orientation, quick slot plus 7 slots, Favorites and History not built, Reset confirm, Screenshot into `screenshots/` | not started |
+| P6-8 | NDS extras: installed MelonDS control placement, side-by-side cards default, boot firmware and DSiWare manager | not started |
+| P6-9 | PC extras: card menus per engine, `.jgp` package and `.rga` patch import spikes, own package export, system file picker | not started |
+| P6-10 | Migration of saves from John GBA Lite, MelonDS and JoiPlay into `save/` (copy only; the apps stay installed) | not started |
+| P6-11 | Missing reference captures, screen-recording pass, `docs/design/PARITY.md`, side-by-side check on the phone, font licences, polish | not started |
+| P6-12 | Backup and restore (library folder and settings), put on hold by the owner until the end | on hold |
+
+Owner answers and chosen defaults: `docs/design/PHASE6_ANSWERS.md`.
 
 Do not start P6-n+1 before "Go for P6-n+1".
