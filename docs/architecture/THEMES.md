@@ -35,6 +35,19 @@ Deviations and unknowns, kept on purpose:
 - Only the orange variant was measured. The other eight colour variants of the reference's theme dialog, the pad opacity and any light variant are unknown (spec 6.1, open question 7); nothing was invented for them.
 - Fonts: not set (P6-8). Nothing uses the theme yet: the app's screens adopt it in P6-6.
 
+## NDS mode (`ui-theme-nds`, P6-3)
+
+`NdsTheme` carries `UI_SPEC_NDS.md` section 7: toolbar `#333333`, surface `#303030`, red accent `#F44336`, dialog `#424242`, pad fill `#525252`; a toolbar-only library of 64 dp rows whose gear opens the game's details, grouped settings pages, 56 dp toolbar. Colours were sampled from flat regions, sizes come from the dumps, type sizes are the middle of the spec's ranges. `NdsTokens` holds the rest (status bar, switch and field colours, FAB, PLAY button, row, field and control sizes).
+
+Deviations and unknowns, kept on purpose:
+- The display name is "Dual screen"; the reference app's name is not used.
+- Text colours were never sampled (anti-aliased); the spec proposes white at 87 % and 60 %, flattened onto the surface here (`#DEDEDE`, `#A3A3A3`, both over 4.5:1).
+- Red accent text on the surface is about 3.4:1, under 4.5:1; kept for fidelity, pinned by a test.
+- The smallest control is 40 dp (utility buttons); the accessibility option raises it to 48.
+- Whether a row tap launches the game or opens details, the pad's real compositing opacity, and a light theme are unknown (spec question 2, question 4, 7.1); `padOpacity` is the source default 0.5 and there is no light variant.
+- The DS screen arrangement modes belong to the player (P6-6), not to the tokens.
+- Fonts: not set (P6-8). Nothing uses the theme yet (P6-6).
+
 ## Verified
 
-`ui-theme-gba` tests (6): the measured colours, the XML-exact sizes, the layout variants, the registry and resolver handing it out for GBA games, the accessibility lift, and the contrast figures above. `ui-theme-api` unit tests (7, with Robolectric for the Compose host): resolver order and platform defaults, registry fallback and its refusals, accessibility sizes, colour tokens in Material's slots, and a mode switch recomposing the same content with the new tokens.
+`ui-theme-nds` tests (5): sampled colours, differences from GBA mode in chrome, game menu and settings layout, the accessibility lift, and the contrast figures above. `ui-theme-gba` tests (6): the measured colours, the XML-exact sizes, the layout variants, the registry and resolver handing it out for GBA games, the accessibility lift, and the contrast figures above. `ui-theme-api` unit tests (7, with Robolectric for the Compose host): resolver order and platform defaults, registry fallback and its refusals, accessibility sizes, colour tokens in Material's slots, and a mode switch recomposing the same content with the new tokens.

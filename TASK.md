@@ -116,7 +116,7 @@ Starting point: the three UI specs in `docs/design/` (owner review of the specs 
 | --- | --- | --- |
 | P6-1 | `ui-theme-api`: the `ThemeMode` contract (tokens, layout variants, chrome), mode resolution (global default, per-game override, platform default) and a Compose host | done, awaiting review (7 tests; nothing uses it yet; `docs/architecture/THEMES.md`) |
 | P6-2 | `ui-theme-gba`: tokens from `UI_SPEC_GBA.md`, library and chrome variants | done, awaiting review (`GbaTheme` and `GbaTokens`; 6 tests; only the orange variant was measured; not applied to screens until P6-6; `docs/architecture/THEMES.md`) |
-| P6-3 | `ui-theme-nds`: same for `UI_SPEC_NDS.md` | not started |
+| P6-3 | `ui-theme-nds`: same for `UI_SPEC_NDS.md` | done, awaiting review (`NdsTheme` and `NdsTokens`; 5 tests; text colours proposed not sampled, no light variant; not applied to screens until P6-6; `docs/architecture/THEMES.md`) |
 | P6-4 | `ui-theme-pc`: same for `UI_SPEC_PC.md` | not started |
 | P6-5 | `feature-settings`: global mode, per-game override, accessibility toggle, instant switching | not started |
 | P6-6 | Library, player pad and pause menu rendered through the active mode | not started |
