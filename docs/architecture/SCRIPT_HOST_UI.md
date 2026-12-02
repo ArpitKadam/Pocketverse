@@ -42,7 +42,8 @@ Deviation: the layout is fixed. The GBA and DS players have editable pads (`UI_S
 
 - Back opens the pause menu (the GBA and DS players do the same). Back again closes it.
 - Ren'Py's own Back is rollback or its game menu. The host takes it, so Back does not roll back a Ren'Py game. Rollback is not on the pad.
-- Exit ends the game and the process. Nothing is saved on Exit: neither engine gives the host a state to save (see autostate).
+- Cheats (P5-9) opens the game's cheat screen, an activity of the main process (`SCRIPT_CHEATS.md`); the game is paused by Android while it is on top. The entry shows only when the launch intent carries the screen's intent.
+- Exit game ends the game and the process. Nothing is saved on Exit: neither engine gives the host a state to save (see autostate).
 
 ## Autostate: not built
 

@@ -21,6 +21,16 @@ pack: rgss_pack.rb (mkxp-z preload script)   or   renpy_pack.rpy (Ren'Py init py
 - At launch the host publishes the saved list, so cheats are active from the first frames. While the game runs, the cheat screen publishes again after each change (P5-9) and the pack picks it up on its next poll. The game process only reads the file; the app only writes it.
 - Everything is plain text so Ruby and Python need no library. A broken or half-written file is ignored (`AtomicFiles` makes the write atomic; the pack also skips a file whose first line is not `pvcheats<TAB>1`).
 
+## The cheat screen (P5-9)
+
+`ScriptCheatsController` and `ScriptCheatsScreen` (`feature-cheats`) edit the list. After every change the controller saves `script-cheats.json` and publishes `commands.txt`. The screen shows, per cheat, a switch, its kind and mode, and the game's answer (`Applied by the game`, `Waiting: ...`, `The game reported: ...`), read from `status.txt` only when the game has read the revision now in the command file.
+
+Two ways in, both to the same `ScriptCheatsActivity` in the main process:
+- the library: long-press a script game, then Cheats (shown for RPG Maker and Ren'Py games only);
+- the running game: the pause menu has a Cheats entry. The engine's activity starts the intent that `PlayerActivity` passed in its launch intent (`ScriptHost.EXTRA_CHEATS`), so the engine modules know nothing about the screen.
+
+While the screen is on top, the game's activity is in the background and **SDL pauses the game**, so the pack does not poll. The game picks up the final list when the player comes back. Consequence for "once" cheats: switching one off and on again without returning to the game in between is invisible to the pack, which never saw the off state, so the cheat is not applied again. Off, back to the game, then on, back again applies it again (checked on the phone with gold).
+
 ## Cheat kinds
 
 | Kind | Engine | a | b | once | freeze |

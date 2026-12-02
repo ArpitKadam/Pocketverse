@@ -30,7 +30,7 @@ class RenpyActivity : PythonSDLActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        host = ScriptHost(this, ::sendKey, onExit = { finish() })
+        host = ScriptHost(this, ::sendKey, onExit = { finish() }, onCheats = ScriptHost.cheatsAction(this))
         host.install()
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { host.toggleMenu() }

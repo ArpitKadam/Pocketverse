@@ -24,6 +24,8 @@ class ScriptHost(
     private val activity: Activity,
     private val sendKey: (keyCode: Int, down: Boolean) -> Unit,
     private val onExit: () -> Unit,
+    /** Opens the game's cheat screen (another activity of the app). Null hides the pause menu's Cheats entry. */
+    private val onCheats: (() -> Unit)? = null,
 ) {
     private val pad = ScriptPadView(activity, ::onPadButton, ::toggleMenu)
     private val menu: View = buildMenu()
@@ -64,6 +66,12 @@ class ScriptHost(
                 text = activity.getString(R.string.script_menu_resume)
                 setOnClickListener { toggleMenu() }
             })
+            if (onCheats != null) {
+                addView(Button(activity).apply {
+                    text = activity.getString(R.string.script_menu_cheats)
+                    setOnClickListener { toggleMenu(); onCheats.invoke() }
+                })
+            }
             addView(Button(activity).apply {
                 text = activity.getString(R.string.script_menu_exit)
                 setOnClickListener { onExit() }
@@ -76,7 +84,21 @@ class ScriptHost(
         }
     }
 
-    private companion object {
-        val MENU_SHADE = 0xCC000000.toInt()
+    companion object {
+        /** Extra of the engine's launch intent: the intent that opens the game's cheat screen. */
+        const val EXTRA_CHEATS = "com.pocketverse.engine.scripthost.CHEATS_INTENT"
+
+        private val MENU_SHADE = 0xCC000000.toInt()
+
+        /** The pause menu's Cheats action for [activity], from the intent the app passed, or null when it passed none. */
+        fun cheatsAction(activity: Activity): (() -> Unit)? {
+            val target = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                activity.intent.getParcelableExtra(EXTRA_CHEATS, android.content.Intent::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                activity.intent.getParcelableExtra<android.content.Intent>(EXTRA_CHEATS)
+            }
+            return target?.let { { activity.startActivity(it) } }
+        }
     }
 }

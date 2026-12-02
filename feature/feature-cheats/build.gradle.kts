@@ -17,6 +17,7 @@ android {
 dependencies {
     // CheatEntry and the store are part of this module's public API.
     api(project(":cheats:cheats-core"))
+    api(project(":cheats:cheats-script"))
     api(libs.kotlinx.coroutines.core)
 
     implementation(platform(libs.androidx.compose.bom))

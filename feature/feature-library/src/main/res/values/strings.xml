@@ -24,6 +24,7 @@
     <string name="library_import_file">Import a file</string>
     <string name="library_import_folder">Import a folder</string>
     <string name="library_game_menu_delete">Delete…</string>
+    <string name="library_game_menu_cheats">Cheats…</string>
     <string name="library_delete_title">Delete this game?</string>
     <string name="library_delete_body">“%1$s” will be removed from this device, together with its saves, save states and cheats. This cannot be undone.</string>
     <string name="library_delete_confirm">Delete</string>

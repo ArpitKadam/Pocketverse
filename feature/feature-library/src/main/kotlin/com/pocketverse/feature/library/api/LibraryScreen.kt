@@ -44,6 +44,7 @@ object LibraryTags {
     const val LIST = "library_list"
     const val ADD_TEST_GAME = "library_add_test_game"
     const val IMPORT = "library_import"
+    const val CHEATS = "library_game_cheats"
     const val IMPORT_FILE = "library_import_file"
     const val IMPORT_FOLDER = "library_import_folder"
     const val DELETE = "library_delete"
@@ -65,6 +66,8 @@ fun LibraryScreen(
     onImportFolder: (() -> Unit)? = null,
     onDeleteGame: ((GameEntry) -> Unit)? = null,
     onPlayGame: ((GameEntry) -> Unit)? = null,
+    /** Opens the cheat screen of a script game (RPG Maker, Ren'Py); the menu entry shows only for those. */
+    onCheatsGame: ((GameEntry) -> Unit)? = null,
 ) {
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -83,7 +86,7 @@ fun LibraryScreen(
                         tag = LibraryTags.EMPTY,
                         action = onAddTestGame?.let { stringResource(R.string.library_add_test_game) to it },
                     )
-                    else -> GameList(state.games, onDeleteGame, onPlayGame)
+                    else -> GameList(state.games, onDeleteGame, onPlayGame, onCheatsGame)
                 }
             }
             if (state.unreadableFolders > 0) {
@@ -146,24 +149,25 @@ private fun CenteredMessage(title: String, hint: String, tag: String, action: Pa
 }
 
 @Composable
-private fun GameList(games: List<GameEntry>, onDelete: ((GameEntry) -> Unit)?, onPlay: ((GameEntry) -> Unit)?) {
+private fun GameList(games: List<GameEntry>, onDelete: ((GameEntry) -> Unit)?, onPlay: ((GameEntry) -> Unit)?, onCheats: ((GameEntry) -> Unit)?) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(LibraryTags.LIST),
         contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp), // room for the import button
     ) {
-        items(games, key = { it.folderName }) { game -> GameRow(game, onDelete, onPlay) }
+        items(games, key = { it.folderName }) { game -> GameRow(game, onDelete, onPlay, onCheats) }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GameRow(game: GameEntry, onDelete: ((GameEntry) -> Unit)?, onPlay: ((GameEntry) -> Unit)?) {
+private fun GameRow(game: GameEntry, onDelete: ((GameEntry) -> Unit)?, onPlay: ((GameEntry) -> Unit)?, onCheats: ((GameEntry) -> Unit)?) {
+    val scriptGame = game.platform == Platform.RPGMAKER || game.platform == Platform.RENPY
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     Box {
         Column(
             Modifier.fillMaxWidth()
-                .combinedClickable(onClick = { onPlay?.invoke(game) }, onLongClick = { if (onDelete != null) menu = true })
+                .combinedClickable(onClick = { onPlay?.invoke(game) }, onLongClick = { if (onDelete != null || (scriptGame && onCheats != null)) menu = true })
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Text(game.title, style = MaterialTheme.typography.titleMedium)
@@ -176,6 +180,13 @@ private fun GameRow(game: GameEntry, onDelete: ((GameEntry) -> Unit)?, onPlay: (
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (scriptGame && onCheats != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.library_game_menu_cheats)) },
+                    onClick = { menu = false; onCheats(game) },
+                    modifier = Modifier.testTag(LibraryTags.CHEATS),
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.library_game_menu_delete)) },
                 onClick = { menu = false; confirm = true },

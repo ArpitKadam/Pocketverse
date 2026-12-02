@@ -57,14 +57,14 @@ class PlayerActivity : ComponentActivity() {
         if (record.engine.id == "mkxp-z") {
             // RPG Maker games run in their own activity and process, not inside this screen.
             val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine)
-            startActivity(MkxpLauncher.intent(this, record, paths))
+            startActivity(MkxpLauncher.intent(this, record, paths, cheatsScreen = ScriptCheatsActivity.intent(this, gameFolder.name)))
             finish()
             return
         }
 
         if (record.engine.id == "renpy") {
             val paths = GamePaths(gameFolder.game, gameFolder.save, gameFolder.state, gameFolder.autostate, gameFolder.cheats, gameFolder.engine)
-            startActivity(RenpyLauncher.intent(this, paths))
+            startActivity(RenpyLauncher.intent(this, paths, cheatsScreen = ScriptCheatsActivity.intent(this, gameFolder.name)))
             finish()
             return
         }

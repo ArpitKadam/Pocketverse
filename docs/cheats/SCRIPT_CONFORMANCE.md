@@ -46,6 +46,14 @@ Harness: 18 cases, all pass (`python -I tools/cheats/script_pack_check.py`; the 
 
 On the phone the first line of the synthetic game (shown before the first poll) read "Gold 10, note none"; after pressing A the next line read "gold 999, note ran". The pack loaded as a script in the generated pack folder, outside the game.
 
+## Cheat screen on the phone (RPG Maker synthetic game)
+
+- Library long-press shows Cheats… above Delete… for a script game; it opened the list with the six seeded cheats and "Applied by the game" for the five enabled ones (the game's answer from the earlier run, matching the current revision).
+- Pause menu, Cheats: the screen opened over the running game. The game was paused while it was open (see `SCRIPT_CHEATS.md`).
+- Gold off, back to the game, wait, pause menu, Cheats, Gold on, back: the logged gold went from 510 to 1010 within about a second of returning.
+- Toggling off and on in one visit did nothing visible, as designed (the game never saw the off state).
+- Not run on the phone: the Add dialog (text entry), delete, the Ren'Py game's screen, an error or wait status. The controller behind them is covered by `ScriptCheatsControllerTest` (6 tests).
+
 ## Not covered
 
 - Real Ren'Py games: rollback after a cheat changed a variable between statements, `config.developer` interplay, games that replace `config.periodic_callbacks`, screens bound to variables the cheat sets.

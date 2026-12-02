@@ -29,7 +29,7 @@ class MkxpActivity : SDLActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        host = ScriptHost(this, ::sendKey, onExit = { finish() })
+        host = ScriptHost(this, ::sendKey, onExit = { finish() }, onCheats = ScriptHost.cheatsAction(this))
         host.install()
         // From Android 13 (and always for apps that target 36) Back reaches the app as a callback, not through
         // onBackPressed. Back opens the pause menu, whose Exit ends the game.

@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
                             onImportFolder = { pickFolder.launch(null) },
                             onDeleteGame = libraryVm::deleteGame,
                             onPlayGame = { startActivity(PlayerActivity.intent(this@MainActivity, it.folderName)) },
+                            onCheatsGame = { startActivity(ScriptCheatsActivity.intent(this@MainActivity, it.folderName)) },
                         )
                         ImportDialogs(
                             state = importState,
