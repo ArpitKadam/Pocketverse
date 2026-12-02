@@ -24,6 +24,17 @@ Pocketverse has three UI modes that recreate the look and flow of the apps it re
 - The library fallback when the global setting is `DEFAULT` is GBA, a placeholder; which mode the library should wear when no game decides is an owner question (P6-5).
 - Nothing here changes a screen yet. The concrete modes are P6-2 to P6-4; settings are P6-5; applying the active mode to the library, pad and pause menu is P6-6.
 
+## GBA mode (`ui-theme-gba`, P6-2)
+
+`GbaTheme` is the `ThemeMode` for GBA mode, with the values of `UI_SPEC_GBA.md` section 6: orange toolbar `#FF9C00`, dark surface `#303030`, dialog `#424242`, accent `#29B6F6`, scrim 60 % black; list library with a drawer, tap-and-hold game menu, flat settings list. Sizes marked XML in the spec (toolbar 48, library row 74, gutter 16, dialog margin 26, list row 48 dp) are exact; type sizes are the middle of the spec's estimated ranges (PNG~). `GbaTokens` holds what the shared contract has no slot for (drawer colours, fixed sizes, pad piece sizes, HUD text colour) for the GBA chrome in P6-6.
+
+Deviations and unknowns, kept on purpose:
+- The display name is "Handheld"; the reference app's name and the console names are not used.
+- The minimum touch target is 21 dp (the reference's SELECT and START pills), as the original look is the default; the accessibility option raises it to 48.
+- The muted grey (`#888888` on `#303030`) has a contrast of about 3.5:1, under 4.5:1; kept for fidelity and covered by a test that pins it as a known deviation.
+- Only the orange variant was measured. The other eight colour variants of the reference's theme dialog, the pad opacity and any light variant are unknown (spec 6.1, open question 7); nothing was invented for them.
+- Fonts: not set (P6-8). Nothing uses the theme yet: the app's screens adopt it in P6-6.
+
 ## Verified
 
-`ui-theme-api` unit tests (7, with Robolectric for the Compose host): resolver order and platform defaults, registry fallback and its refusals, accessibility sizes, colour tokens in Material's slots, and a mode switch recomposing the same content with the new tokens.
+`ui-theme-gba` tests (6): the measured colours, the XML-exact sizes, the layout variants, the registry and resolver handing it out for GBA games, the accessibility lift, and the contrast figures above. `ui-theme-api` unit tests (7, with Robolectric for the Compose host): resolver order and platform defaults, registry fallback and its refusals, accessibility sizes, colour tokens in Material's slots, and a mode switch recomposing the same content with the new tokens.
