@@ -48,6 +48,17 @@ Deviations and unknowns, kept on purpose:
 - The DS screen arrangement modes belong to the player (P6-6), not to the tokens.
 - Fonts: not set (P6-8). Nothing uses the theme yet (P6-6).
 
+## PC mode (`ui-theme-pc`, P6-4)
+
+`PcTheme` is the `ThemeMode` for PC mode, in five themes chosen with `PcThemeChoice`: System (follows the phone's dark or light setting), Wallpaper (the phone's dynamic colour), Day, Night, Amoled. `PcTheme.of(choice, systemDark, wallpaper)` returns the theme; `withPrimary` applies the player's own accent colour and picks black or white text for readability. `PcTokens` holds PC-only sizes (card 95 x 127 dp, FAB, top bar, group pitch, pad key radii).
+
+- **Night** is the measured palette of `UI_SPEC_PC.md` 6.1 (surface `#1B1B1B`, text `#E2E2E2`, pills `#C6C6C6`, pad key `#242424`), and the default.
+- **Day, Amoled and Wallpaper were never captured**: their values are our design (Day light grey `#F2F2F2`, Amoled true black, Wallpaper from the colours the app reads from the system). All three keep Night's structure and meet 4.5:1 for text, muted text, text on the pill and dialog text, checked by tests. Without dynamic colour (before Android 12) Wallpaper falls back to Night. The game surface and the pad stay dark in every theme because they sit over the game.
+- **One palette everywhere**: the reference's plugin dialogs used a separate blue; ours follow the launcher's palette (spec 6.5).
+- Layout: two-column game grid (`GRID_LARGE`, the default grid inferred as two columns), toolbar-only chrome, the card menu per game, collapsible settings groups, 64 dp toolbar, 20 dp dialog radius. The List and Grid-small metrics and the layout submenu were not captured; `libraryRowDp` is a placeholder until P6-11.
+- The smallest control is the 31 dp top-bar button; the accessibility option raises it to 48.
+- The display name is "Desktop". Fonts: not set (P6-8 slice item, now P6-11). Nothing uses the theme yet (P6-6); where the theme choice is stored is P6-5.
+
 ## Verified
 
-`ui-theme-nds` tests (5): sampled colours, differences from GBA mode in chrome, game menu and settings layout, the accessibility lift, and the contrast figures above. `ui-theme-gba` tests (6): the measured colours, the XML-exact sizes, the layout variants, the registry and resolver handing it out for GBA games, the accessibility lift, and the contrast figures above. `ui-theme-api` unit tests (7, with Robolectric for the Compose host): resolver order and platform defaults, registry fallback and its refusals, accessibility sizes, colour tokens in Material's slots, and a mode switch recomposing the same content with the new tokens.
+`ui-theme-pc` tests (8): the measured Night palette, layout and sizes, readability of the three fixed themes, true black and light surfaces, the choice mapping, Wallpaper with and without dynamic colour, and the player accent. `ui-theme-nds` tests (5): sampled colours, differences from GBA mode in chrome, game menu and settings layout, the accessibility lift, and the contrast figures above. `ui-theme-gba` tests (6): the measured colours, the XML-exact sizes, the layout variants, the registry and resolver handing it out for GBA games, the accessibility lift, and the contrast figures above. `ui-theme-api` unit tests (7, with Robolectric for the Compose host): resolver order and platform defaults, registry fallback and its refusals, accessibility sizes, colour tokens in Material's slots, and a mode switch recomposing the same content with the new tokens.
