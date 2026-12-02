@@ -7,7 +7,7 @@
 #   git clone --depth 1 https://github.com/mgba-emu/mgba.git research/sources/mgba
 #   git clone --depth 1 https://github.com/libretro/melonDS.git research/sources/melonds-libretro
 set -euo pipefail
-SDK="${ANDROID_HOME:-/c/Users/arpit/AppData/Local/Android/Sdk}"
+SDK="${ANDROID_HOME:-${LOCALAPPDATA:-$HOME}/Android/Sdk}"
 NDK_VERSION=27.1.12297006
 NDK="$SDK/ndk/$NDK_VERSION"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

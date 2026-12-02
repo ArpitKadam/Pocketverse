@@ -32,7 +32,7 @@ Rules in force (CLAUDE.md §2.2, §5.2): read-only adb (`pm list`, `dumpsys`, `l
 
 | Field | Value |
 | --- | --- |
-| Serial | ZA222JM8Z6 |
+| Serial | (the owner's phone; not recorded here) |
 | Model | motorola moto g34 5G (`fogos`) |
 | Android | 15 (SDK 35), security patch 2026-09-01 |
 | ABIs | arm64-v8a, armeabi-v7a, armeabi |
