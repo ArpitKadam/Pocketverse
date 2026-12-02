@@ -398,6 +398,8 @@ Observed unless tagged. Tap-only; long-press and swipe behaviours were not exerc
 
 ## 8. Animation notes
 
+> Measured values from the reference apps are in `ANIMATIONS_MEASURED.md` (drawer 333 ms in and out); they replace the proposed values below where they cover the same action.
+
 No screen recording was made, so all motion is UNKNOWN. Not observed: drawer slide, dialog enter/exit, activity transitions, menu appear, press feedback on pad buttons, pad opacity changes, fast-forward indicator, toast/snackbar for quick save or screenshot.
 
 PROPOSED defaults (our own, not copied):

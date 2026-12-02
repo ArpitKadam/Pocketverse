@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,6 +41,8 @@ import com.pocketverse.ui.theme_pc.api.PcTheme
 import java.io.File
 
 /** Where the library screens are. The home screen picks the kind, and the kind picks the mode (`PHASE6_ANSWERS.md`). */
+private fun depth(s: Screen): Int = when (s) { Screen.Home -> 0; is Screen.Library -> 1; is Screen.Settings -> 2; is Screen.GameSettings -> 2 }
+
 private sealed interface Screen {
     data object Home : Screen
     data class Library(val kind: LibraryKind) : Screen
@@ -232,23 +235,34 @@ class MainActivity : ComponentActivity() {
                 } else {
                     val state by libraryVm.uiState.collectAsStateWithLifecycle()
                     val importState by importVm.controller.state.collectAsStateWithLifecycle()
-                    when (here) {
+                    // Screens fade and slide in about 250 ms (measured on the reference apps: 200 to 400 ms, see ANIMATIONS_MEASURED.md).
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = here,
+                        transitionSpec = {
+                            val deeper = depth(targetState) > depth(initialState)
+                            val slide = { w: Int -> if (deeper) w / 12 else -w / 12 }
+                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(250)) + androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(250), slide))
+                                .let { enter -> enter togetherWith (androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))) }
+                        },
+                        label = "screens",
+                    ) { shown ->
+                    when (shown) {
                         Screen.Home -> HomeScreen(
-                            entries = LibraryKind.entries.map { HomeEntry(it, ThemeSelection.accent(this, it, settings), state.games.of(it).size) },
+                            entries = LibraryKind.entries.map { HomeEntry(it, ThemeSelection.accent(this@MainActivity, it, settings), state.games.of(it).size) },
                             onOpen = { screen = Screen.Library(it) },
                             onSettings = { screen = Screen.Settings(Screen.Home) },
                         )
                         is Screen.Library -> ModeLibraryScreen(
                             state = state,
-                            kind = here.kind,
+                            kind = shown.kind,
                             actions = LibraryActions(
                                 onPlay = { startActivity(PlayerActivity.intent(this@MainActivity, it.folderName)) },
                                 onDelete = libraryVm::deleteGame,
                                 onCheats = { startActivity(ScriptCheatsActivity.intent(this@MainActivity, it.folderName)) },
-                                onGameSettings = { screen = Screen.GameSettings(it.folderName, it.title, here) },
+                                onGameSettings = { screen = Screen.GameSettings(it.folderName, it.title, shown) },
                                 onImportFile = { pickFile.launch(arrayOf("*/*")) },
                                 onImportFolder = { pickFolder.launch(null) },
-                                onSettings = { screen = Screen.Settings(here) },
+                                onSettings = { screen = Screen.Settings(shown) },
                                 onHome = { screen = Screen.Home },
                                 onOpenFolder = { pathDialog = library.getOrNull()?.folder(it.folderName)?.root?.path },
                                 onExport = { exporting = it.folderName; createPackage.launch(it.title.replace(Regex("[^A-Za-z0-9 ._-]"), "_") + ".pocketverse.zip") },
@@ -259,22 +273,23 @@ class MainActivity : ComponentActivity() {
                             ),
                         )
                         is Screen.Settings -> {
-                            val controller = remember(here) { SettingsController(settingsStore) { settings = it } }
+                            val controller = remember(shown) { SettingsController(settingsStore) { settings = it } }
                             val libRoot = library.getOrNull()?.root
                             val boot = libRoot?.let { root ->
                                 // Re-read after each import (bootVersion changes).
                                 val statuses = remember(bootVersion) { com.pocketverse.feature.settings.api.BootFiles(File(root, ".system")).status() }
                                 com.pocketverse.feature.settings.api.BootFilesSection(statuses, bootMessage) { pickBootFiles.launch(arrayOf("*/*")) }
                             }
-                            SettingsScreen(controller, ThemeSelection.gbaOptions, ThemeSelection.pcOptions, onClose = { screen = here.from }, versionText = appVersion, bootFiles = boot)
+                            SettingsScreen(controller, ThemeSelection.gbaOptions, ThemeSelection.pcOptions, onClose = { screen = shown.from }, versionText = appVersion, bootFiles = boot)
                         }
                         is Screen.GameSettings -> {
-                            val folder = library.getOrNull()?.folder(here.folderName)
-                            if (folder == null) screen = here.from else {
-                                val controller = remember(here) { SettingsController(settingsStore, GameOverridesStore(File(folder.root, "settings.json"))) }
-                                SettingsScreen(controller, ThemeSelection.gbaOptions, ThemeSelection.pcOptions, onClose = { screen = here.from }, title = here.title)
+                            val folder = library.getOrNull()?.folder(shown.folderName)
+                            if (folder == null) screen = shown.from else {
+                                val controller = remember(shown) { SettingsController(settingsStore, GameOverridesStore(File(folder.root, "settings.json"))) }
+                                SettingsScreen(controller, ThemeSelection.gbaOptions, ThemeSelection.pcOptions, onClose = { screen = shown.from }, title = shown.title)
                             }
                         }
+                    }
                     }
                     pathDialog?.let { p ->
                         androidx.compose.material3.AlertDialog(

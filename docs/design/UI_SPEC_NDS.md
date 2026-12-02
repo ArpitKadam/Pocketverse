@@ -438,6 +438,8 @@ Typeface appears to be a geometric sans (Montserrat-like) in the screenshots; th
 
 ## 11. Open questions for the owner
 
+> Answers: `PHASE6_ANSWERS.md`. Question 6 (sort menu tick): the sort popup has an icon per option and no mark on the active one (`ANIMATIONS_MEASURED.md`).
+
 1. Do you want the exact installed default placement (controls inset about 26 dp, SELECT/START left of centre) or the cleaner current-source default (flush to edges, centred)? Section 6.2.
 2. Does tapping a library row launch the game directly, or open ROM details first? Not captured as a tap; please confirm on your phone.
 3. Which screen layouts do you actually use (stacked, side by side, a custom one)? Please capture landscape and the Layout list/editor screens, or tell us which to prioritise; they are the largest unobserved area.

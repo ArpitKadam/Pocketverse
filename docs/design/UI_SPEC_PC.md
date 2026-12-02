@@ -522,6 +522,8 @@ Plugin games are locked to landscape (manifest, RE notes). The reference's libra
 
 ## 8. Animation notes
 
+> Measured values are in `ANIMATIONS_MEASURED.md` (overflow menu about 200 ms); the reference also has a "Disable Animations" checkbox in its Layout submenu, which we do not add.
+
 | Item | Status |
 | --- | --- |
 | Pad key press feedback | Source: translate 2% x/y out and back. Duration Unknown. |
