@@ -107,3 +107,20 @@ Starting point: `docs/research/OPEN_SOURCE_ALTERNATIVES.md` (section 3: no licen
 | P5-10 | RPG Maker MV/MZ (WebView wrapper): decide, then build or defer | done, awaiting review (decision: defer; no MV/MZ game to test with and not the owner's target; the app now says so plainly on launch; `docs/architecture/MV_DECISION.md`) |
 
 Do not start P5-n+1 before "Go for P5-n+1".
+
+## Phase 6 tasks (theme modes and polish, CLAUDE.md sections 9 and 7.4)
+
+Starting point: the three UI specs in `docs/design/` (owner review of the specs is taken as given by "Go for Phase 6"; their open questions are still open) and `MODULE_MAP.md` ("`ThemeMode` contract"). `UiMode` and the per-game `UiPrefs` already exist in `core-model`.
+
+| # | Task | Status |
+| --- | --- | --- |
+| P6-1 | `ui-theme-api`: the `ThemeMode` contract (tokens, layout variants, chrome), mode resolution (global default, per-game override, platform default) and a Compose host | done, awaiting review (7 tests; nothing uses it yet; `docs/architecture/THEMES.md`) |
+| P6-2 | `ui-theme-gba`: tokens from `UI_SPEC_GBA.md`, library and chrome variants | not started |
+| P6-3 | `ui-theme-nds`: same for `UI_SPEC_NDS.md` | not started |
+| P6-4 | `ui-theme-pc`: same for `UI_SPEC_PC.md` | not started |
+| P6-5 | `feature-settings`: global mode, per-game override, accessibility toggle, instant switching | not started |
+| P6-6 | Library, player pad and pause menu rendered through the active mode | not started |
+| P6-7 | Migration of saves from John GBA Lite, MelonDS and JoiPlay into `save/` (copy only) | not started |
+| P6-8 | `docs/design/PARITY.md`, side-by-side check on the phone, font licences, polish | not started |
+
+Do not start P6-n+1 before "Go for P6-n+1".
