@@ -102,6 +102,34 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Old saves: the player picks files from John GBA Lite, MelonDS or JoiPlay; they are copied in, never moved.
+    private var migrating: String? = null
+    private val pickOldSaves = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        val name = migrating ?: return@registerForActivityResult
+        migrating = null
+        val folder = (application as PocketverseApp).library.getOrNull()?.folder(name)
+        if (uris.isEmpty() || folder == null) return@registerForActivityResult
+        val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+        background(null) {
+            val staging = File(cacheDir, "migration-$stamp").apply { mkdirs() }
+            try {
+                val files = uris.mapIndexed { i, uri ->
+                    val display = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                        ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file$i"
+                    val copy = File(staging, "$i-" + display.replace(Regex("[^A-Za-z0-9._ -]"), "_"))
+                    contentResolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
+                    com.pocketverse.core.storage.api.SourceFile(display, copy)
+                }
+                val plan = com.pocketverse.core.storage.api.SaveMigration.plan(files, folder.readMeta())
+                val done = com.pocketverse.core.storage.api.SaveMigration.apply(plan, folder, stamp)
+                val skipped = plan.skipped.joinToString(" ") { "${it.name}: ${it.reason}" }
+                toast(if (done.copied == 0) "Nothing was imported. $skipped" else "Imported ${done.copied} file(s)." + (if (done.replacedKept > 0) " The ones they replaced are kept in the game's engine folder." else "") + (if (skipped.isNotEmpty()) " Left out: $skipped" else ""))
+            } finally {
+                staging.deleteRecursively()
+            }
+        }
+    }
+
     /** Runs [work] off the main thread and tells the player how it went; a package error is shown in its own words. */
     private fun background(done: String?, work: () -> Unit) {
         kotlin.concurrent.thread {
@@ -226,6 +254,7 @@ class MainActivity : ComponentActivity() {
                                 onExport = { exporting = it.folderName; createPackage.launch(it.title.replace(Regex("[^A-Za-z0-9 ._-]"), "_") + ".pocketverse.zip") },
                                 onShortcut = { pinShortcut(it.folderName, it.title) },
                                 onPatch = { patching = it.folderName; pickPatch.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
+                                onMigrate = { migrating = it.folderName; pickOldSaves.launch(arrayOf("*/*")) },
                                 onImportPackage = { pickPackage.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
                             ),
                         )

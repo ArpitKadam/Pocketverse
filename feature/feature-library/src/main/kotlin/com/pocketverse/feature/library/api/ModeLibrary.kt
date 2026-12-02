@@ -84,6 +84,7 @@ data class LibraryActions(
     val onExport: ((GameEntry) -> Unit)? = null,
     val onShortcut: ((GameEntry) -> Unit)? = null,
     val onPatch: ((GameEntry) -> Unit)? = null,
+    val onMigrate: ((GameEntry) -> Unit)? = null,
     val onImportPackage: (() -> Unit)? = null,
     val onImportFile: (() -> Unit)? = null,
     val onImportFolder: (() -> Unit)? = null,
@@ -103,6 +104,7 @@ fun gameActions(game: GameEntry, a: LibraryActions, askDelete: () -> Unit): List
     if (script && a.onOpenFolder != null) add(GameAction("Open folder", LibraryTags.OPEN_FOLDER, { a.onOpenFolder.invoke(game) }))
     if (script && a.onExport != null) add(GameAction("Export…", LibraryTags.EXPORT, { a.onExport.invoke(game) }))
     if (script && a.onShortcut != null) add(GameAction("Create shortcut", LibraryTags.SHORTCUT, { a.onShortcut.invoke(game) }))
+    if (a.onMigrate != null) add(GameAction("Import old saves…", LibraryTags.MIGRATE, { a.onMigrate.invoke(game) }))
     if (a.onDelete != null) add(GameAction("Delete…", LibraryTags.DELETE, askDelete, destructive = true))
 }
 

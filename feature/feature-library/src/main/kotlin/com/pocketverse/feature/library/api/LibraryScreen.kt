@@ -46,6 +46,7 @@ object LibraryTags {
     const val IMPORT = "library_import"
     const val CHEATS = "library_game_cheats"
     const val PATCH = "library_game_patch"
+    const val MIGRATE = "library_game_migrate"
     const val IMPORT_PACKAGE = "library_import_package"
     const val GAME_SETTINGS = "library_game_settings"
     const val OPEN_FOLDER = "library_game_open_folder"
