@@ -14,7 +14,7 @@ class ModeLibraryTest {
         GameEntry(name, "id-$name", name, platform, "e", Instant.EPOCH, null, 0, 0, null)
 
     private val all = LibraryActions(
-        onPlay = {}, onDelete = {}, onCheats = {}, onGameSettings = {}, onOpenFolder = {}, onExport = {}, onShortcut = {},
+        onPlay = {}, onDelete = {}, onCheats = {}, onGameSettings = {}, onOpenFolder = {}, onExport = {}, onShortcut = {}, onPatch = {},
     )
 
     @Test
@@ -39,7 +39,7 @@ class ModeLibraryTest {
     @Test
     fun `script games get the card menu items and cartridge games only settings and delete`() {
         val script = gameActions(game(Platform.RENPY), all) {}.map { it.label }
-        assertEquals(listOf("Cheats…", "Settings…", "Open folder", "Export…", "Create shortcut", "Delete…"), script)
+        assertEquals(listOf("Cheats…", "Settings…", "Apply patch…", "Open folder", "Export…", "Create shortcut", "Delete…"), script)
         val gba = gameActions(game(Platform.GBA), all) {}.map { it.label }
         assertEquals(listOf("Settings…", "Delete…"), gba)
     }

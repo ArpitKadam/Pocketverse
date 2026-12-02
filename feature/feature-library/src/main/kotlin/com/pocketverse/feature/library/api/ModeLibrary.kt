@@ -83,6 +83,8 @@ data class LibraryActions(
     val onOpenFolder: ((GameEntry) -> Unit)? = null,
     val onExport: ((GameEntry) -> Unit)? = null,
     val onShortcut: ((GameEntry) -> Unit)? = null,
+    val onPatch: ((GameEntry) -> Unit)? = null,
+    val onImportPackage: (() -> Unit)? = null,
     val onImportFile: (() -> Unit)? = null,
     val onImportFolder: (() -> Unit)? = null,
     val onSettings: (() -> Unit)? = null,
@@ -97,6 +99,7 @@ fun gameActions(game: GameEntry, a: LibraryActions, askDelete: () -> Unit): List
     val script = LibraryKind.of(game.platform) == LibraryKind.PC
     if (script && a.onCheats != null) add(GameAction("Cheats…", LibraryTags.CHEATS, { a.onCheats.invoke(game) }))
     if (a.onGameSettings != null) add(GameAction("Settings…", LibraryTags.GAME_SETTINGS, { a.onGameSettings.invoke(game) }))
+    if (script && a.onPatch != null) add(GameAction("Apply patch…", LibraryTags.PATCH, { a.onPatch.invoke(game) }))
     if (script && a.onOpenFolder != null) add(GameAction("Open folder", LibraryTags.OPEN_FOLDER, { a.onOpenFolder.invoke(game) }))
     if (script && a.onExport != null) add(GameAction("Export…", LibraryTags.EXPORT, { a.onExport.invoke(game) }))
     if (script && a.onShortcut != null) add(GameAction("Create shortcut", LibraryTags.SHORTCUT, { a.onShortcut.invoke(game) }))
@@ -129,7 +132,7 @@ fun ModeLibraryScreen(
                 }
             }
             if (open == null && actions.onImportFile != null && actions.onImportFolder != null) {
-                ImportFab(actions.onImportFile, actions.onImportFolder, Modifier.align(Alignment.BottomEnd).padding(16.dp))
+                ImportFab(actions.onImportFile, actions.onImportFolder, actions.onImportPackage, Modifier.align(Alignment.BottomEnd).padding(16.dp))
             }
         }
     }
@@ -314,13 +317,14 @@ private fun ActionMenu(open: Boolean, dismiss: () -> Unit, items: List<GameActio
 }
 
 @Composable
-private fun ImportFab(onFile: () -> Unit, onFolder: () -> Unit, modifier: Modifier) {
+private fun ImportFab(onFile: () -> Unit, onFolder: () -> Unit, onPackage: (() -> Unit)?, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         ExtendedFloatingActionButton(onClick = { open = true }, modifier = Modifier.testTag(LibraryTags.IMPORT), containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.background) { Text("Import") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text("Import a file") }, onClick = { open = false; onFile() }, modifier = Modifier.testTag(LibraryTags.IMPORT_FILE))
             DropdownMenuItem(text = { Text("Import a folder") }, onClick = { open = false; onFolder() }, modifier = Modifier.testTag(LibraryTags.IMPORT_FOLDER))
+            if (onPackage != null) DropdownMenuItem(text = { Text("Import a Pocketverse package") }, onClick = { open = false; onPackage() }, modifier = Modifier.testTag(LibraryTags.IMPORT_PACKAGE))
         }
     }
 }

@@ -72,6 +72,67 @@ class MainActivity : ComponentActivity() {
         }.ifEmpty { null }
         bootVersion++
     }
+    // PC extras: export a game as a package, import a package, apply a patch archive.
+    private var exporting: String? = null
+    private var patching: String? = null
+    private val createPackage = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
+        val name = exporting ?: return@registerForActivityResult
+        exporting = null
+        val folder = (application as PocketverseApp).library.getOrNull()?.folder(name)
+        if (uri == null || folder == null) return@registerForActivityResult
+        background("Exported") { contentResolver.openOutputStream(uri)!!.use { com.pocketverse.core.storage.api.GamePackages.export(folder, it) } }
+    }
+    private val pickPackage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val lib = (application as PocketverseApp).library.getOrNull() ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        background("Package imported") {
+            contentResolver.openInputStream(uri)!!.use { com.pocketverse.core.storage.api.GamePackages.import(lib, it) }
+            runOnUiThread { libraryViewModel?.refresh() }
+        }
+    }
+    private val pickPatch = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val name = patching ?: return@registerForActivityResult
+        patching = null
+        val folder = (application as PocketverseApp).library.getOrNull()?.folder(name)
+        if (uri == null || folder == null) return@registerForActivityResult
+        val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+        background(null) {
+            val r = contentResolver.openInputStream(uri)!!.use { com.pocketverse.core.storage.api.GamePackages.applyPatch(folder, it, stamp) }
+            toast("Patch applied: ${r.replaced} replaced, ${r.added} added" + (if (r.backup != null) " (originals saved in the game's engine folder)" else ""))
+        }
+    }
+
+    /** Runs [work] off the main thread and tells the player how it went; a package error is shown in its own words. */
+    private fun background(done: String?, work: () -> Unit) {
+        kotlin.concurrent.thread {
+            try {
+                work()
+                if (done != null) toast(done)
+            } catch (e: com.pocketverse.core.storage.api.PackageException) {
+                toast(e.message ?: "That did not work.")
+            } catch (e: com.pocketverse.core.storage.api.GameAlreadyInLibrary) {
+                toast("That game is already in the library.")
+            } catch (e: java.io.IOException) {
+                toast("That did not work: ${e.message}")
+            }
+        }
+    }
+
+    private fun toast(text: String) = runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
+
+    private fun pinShortcut(folderName: String, title: String) {
+        val sm = getSystemService(android.content.pm.ShortcutManager::class.java)
+        if (sm == null || !sm.isRequestPinShortcutSupported) {
+            toast("This launcher cannot pin shortcuts.")
+            return
+        }
+        val intent = PlayerActivity.intent(this, folderName).setAction(android.content.Intent.ACTION_VIEW)
+        val info = android.content.pm.ShortcutInfo.Builder(this, "game-$folderName")
+            .setShortLabel(title.take(24)).setIntent(intent)
+            .setIcon(android.graphics.drawable.Icon.createWithResource(this, applicationInfo.icon)).build()
+        sm.requestPinShortcut(info, null)
+    }
+
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         uri?.let { importViewModel?.controller?.start(ImportRequest.Folder(it)) }
     }
@@ -109,6 +170,7 @@ class MainActivity : ComponentActivity() {
         importViewModel = importVm
 
         setContent {
+            var pathDialog by remember { mutableStateOf<String?>(null) }
             var settings by remember { mutableStateOf(settingsStore.load()) }
             var screen by remember { mutableStateOf<Screen>(Screen.Home) }
             // The library keeps its own orientation, whatever a game did (it only ever follows this setting).
@@ -160,6 +222,11 @@ class MainActivity : ComponentActivity() {
                                 onImportFolder = { pickFolder.launch(null) },
                                 onSettings = { screen = Screen.Settings(here) },
                                 onHome = { screen = Screen.Home },
+                                onOpenFolder = { pathDialog = library.getOrNull()?.folder(it.folderName)?.root?.path },
+                                onExport = { exporting = it.folderName; createPackage.launch(it.title.replace(Regex("[^A-Za-z0-9 ._-]"), "_") + ".pocketverse.zip") },
+                                onShortcut = { pinShortcut(it.folderName, it.title) },
+                                onPatch = { patching = it.folderName; pickPatch.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
+                                onImportPackage = { pickPackage.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
                             ),
                         )
                         is Screen.Settings -> {
@@ -179,6 +246,20 @@ class MainActivity : ComponentActivity() {
                                 SettingsScreen(controller, ThemeSelection.gbaOptions, ThemeSelection.pcOptions, onClose = { screen = here.from }, title = here.title)
                             }
                         }
+                    }
+                    pathDialog?.let { p ->
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { pathDialog = null },
+                            title = { androidx.compose.material3.Text("Game folder") },
+                            text = { androidx.compose.material3.Text(p) },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    (getSystemService(android.content.ClipboardManager::class.java)).setPrimaryClip(android.content.ClipData.newPlainText("path", p))
+                                    pathDialog = null
+                                }) { androidx.compose.material3.Text("Copy path") }
+                            },
+                            dismissButton = { androidx.compose.material3.TextButton(onClick = { pathDialog = null }) { androidx.compose.material3.Text("Close") } },
+                        )
                     }
                     ImportDialogs(
                         state = importState,
